@@ -7412,3 +7412,36 @@ VALUES
        (6949, 'UI_MESSAGE', 'AGENT', 'zh', 'CN', 'AGENT_REVISION_ORIGIN_ROLLBACK', '回滚', null, '2026-11-25 12:00:00', '2026-11-25 12:00:00'),
        (6950, 'UI_MESSAGE', 'AGENT', 'en', 'US', 'AGENT_REVISION_ORIGIN_ROLLBACK', 'Rollback', null, '2026-11-25 12:00:00', '2026-11-25 12:00:00'),
        (6951, 'UI_MESSAGE', 'AGENT', 'ja', 'JP', 'AGENT_REVISION_ORIGIN_ROLLBACK', 'ロールバック', null, '2026-11-25 12:00:00', '2026-11-25 12:00:00');
+
+-- g2rain_infra：nexus 上游错误码文案
+INSERT INTO `i18n_message` (`id`, `message_usage_code`, `tag`, `language_code`, `region_code`, `message_code`, `message_text`, `extend_field`, `create_time`, `update_time`)
+VALUES (6952, 'ERROR_CODE', NULL, 'zh', 'CN', 'model_nexus.40011', '模型服务 {0:provider} 拒绝了请求：{1:message}', null, '2026-12-07 10:00:00', '2026-12-07 10:00:00'),
+       (6953, 'ERROR_CODE', NULL, 'en', 'US', 'model_nexus.40011', 'Model provider {0:provider} rejected the request: {1:message}', null, '2026-12-07 10:00:00', '2026-12-07 10:00:00'),
+       (6955, 'ERROR_CODE', NULL, 'ja', 'JP', 'model_nexus.40011', 'モデルサービス {0:provider} がリクエストを拒否しました：{1:message}', null, '2026-12-07 10:00:00', '2026-12-07 10:00:00'),
+       (6956, 'ERROR_CODE', NULL, 'zh', 'CN', 'model_nexus.40101', '模型服务 {0:provider} 认证失败，请检查模型配置中的访问密钥：{1:message}', null, '2026-12-07 10:00:00', '2026-12-07 10:00:00'),
+       (6957, 'ERROR_CODE', NULL, 'en', 'US', 'model_nexus.40101', 'Authentication with model provider {0:provider} failed. Check the access key in the model configuration: {1:message}', null, '2026-12-07 10:00:00', '2026-12-07 10:00:00'),
+       (6958, 'ERROR_CODE', NULL, 'ja', 'JP', 'model_nexus.40101', 'モデルサービス {0:provider} の認証に失敗しました。モデル設定のアクセスキーを確認してください：{1:message}', null, '2026-12-07 10:00:00', '2026-12-07 10:00:00'),
+       (6959, 'ERROR_CODE', NULL, 'zh', 'CN', 'model_nexus.40401', '模型服务 {0:provider} 找不到所请求的模型或资源：{1:message}', null, '2026-12-07 10:00:00', '2026-12-07 10:00:00'),
+       (6960, 'ERROR_CODE', NULL, 'en', 'US', 'model_nexus.40401', 'Model provider {0:provider} could not find the requested model or resource: {1:message}', null, '2026-12-07 10:00:00', '2026-12-07 10:00:00'),
+       (6961, 'ERROR_CODE', NULL, 'ja', 'JP', 'model_nexus.40401', 'モデルサービス {0:provider} で要求されたモデルまたはリソースが見つかりません：{1:message}', null, '2026-12-07 10:00:00', '2026-12-07 10:00:00'),
+       (6962, 'ERROR_CODE', NULL, 'zh', 'CN', 'model_nexus.42901', '模型服务 {0:provider} 额度不足：{1:message}', null, '2026-12-07 10:00:00', '2026-12-07 10:00:00'),
+       (6963, 'ERROR_CODE', NULL, 'en', 'US', 'model_nexus.42901', 'Model provider {0:provider} quota exceeded: {1:message}', null, '2026-12-07 10:00:00', '2026-12-07 10:00:00'),
+       (6965, 'ERROR_CODE', NULL, 'ja', 'JP', 'model_nexus.42901', 'モデルサービス {0:provider} の利用枠が不足しています：{1:message}', null, '2026-12-07 10:00:00', '2026-12-07 10:00:00'),
+       (6966, 'ERROR_CODE', NULL, 'zh', 'CN', 'model_nexus.42902', '模型服务 {0:provider} 请求过于频繁：{1:message}', null, '2026-12-07 10:00:00', '2026-12-07 10:00:00'),
+       (6967, 'ERROR_CODE', NULL, 'en', 'US', 'model_nexus.42902', 'Too many requests to model provider {0:provider}: {1:message}', null, '2026-12-07 10:00:00', '2026-12-07 10:00:00'),
+       (6968, 'ERROR_CODE', NULL, 'ja', 'JP', 'model_nexus.42902', 'モデルサービス {0:provider} へのリクエストが多すぎます：{1:message}', null, '2026-12-07 10:00:00', '2026-12-07 10:00:00'),
+       (6969, 'ERROR_CODE', NULL, 'zh', 'CN', 'model_nexus.50201', '模型服务 {0:provider} 调用失败：{1:message}', null, '2026-12-07 10:00:00', '2026-12-07 10:00:00'),
+       (6970, 'ERROR_CODE', NULL, 'en', 'US', 'model_nexus.50201', 'Model provider {0:provider} call failed: {1:message}', null, '2026-12-07 10:00:00', '2026-12-07 10:00:00'),
+       (6971, 'ERROR_CODE', NULL, 'ja', 'JP', 'model_nexus.50201', 'モデルサービス {0:provider} の呼び出しに失敗しました：{1:message}', null, '2026-12-07 10:00:00', '2026-12-07 10:00:00'),
+       (6972, 'ERROR_CODE', NULL, 'zh', 'CN', 'model_nexus.50202', '模型服务 {0:provider} 返回的响应不符合协议：{1:message}', null, '2026-12-07 10:00:00', '2026-12-07 10:00:00'),
+       (6973, 'ERROR_CODE', NULL, 'en', 'US', 'model_nexus.50202', 'Model provider {0:provider} returned a response that does not match the protocol: {1:message}', null, '2026-12-07 10:00:00', '2026-12-07 10:00:00'),
+       (6975, 'ERROR_CODE', NULL, 'ja', 'JP', 'model_nexus.50202', 'モデルサービス {0:provider} の応答がプロトコルに適合していません：{1:message}', null, '2026-12-07 10:00:00', '2026-12-07 10:00:00'),
+       (6976, 'ERROR_CODE', NULL, 'zh', 'CN', 'model_nexus.50401', '模型服务 {0:provider} 响应超时：{1:message}', null, '2026-12-07 10:00:00', '2026-12-07 10:00:00'),
+       (6977, 'ERROR_CODE', NULL, 'en', 'US', 'model_nexus.50401', 'Model provider {0:provider} timed out: {1:message}', null, '2026-12-07 10:00:00', '2026-12-07 10:00:00'),
+       (6978, 'ERROR_CODE', NULL, 'ja', 'JP', 'model_nexus.50401', 'モデルサービス {0:provider} の応答がタイムアウトしました：{1:message}', null, '2026-12-07 10:00:00', '2026-12-07 10:00:00');
+
+-- g2rain_infra：registry 未登录错误码文案
+INSERT INTO `i18n_message` (`id`, `message_usage_code`, `tag`, `language_code`, `region_code`, `message_code`, `message_text`, `extend_field`, `create_time`, `update_time`)
+VALUES (6979, 'ERROR_CODE', NULL, 'zh', 'CN', 'mcp.40101', '请先登录后再访问 MCP 服务', null, '2026-12-07 10:00:00', '2026-12-07 10:00:00'),
+       (6980, 'ERROR_CODE', NULL, 'en', 'US', 'mcp.40101', 'Sign in before accessing the MCP service', null, '2026-12-07 10:00:00', '2026-12-07 10:00:00'),
+       (6981, 'ERROR_CODE', NULL, 'ja', 'JP', 'mcp.40101', 'MCP サービスにアクセスする前にログインしてください', null, '2026-12-07 10:00:00', '2026-12-07 10:00:00');
