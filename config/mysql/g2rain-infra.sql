@@ -7445,3 +7445,42 @@ INSERT INTO `i18n_message` (`id`, `message_usage_code`, `tag`, `language_code`, 
 VALUES (6979, 'ERROR_CODE', NULL, 'zh', 'CN', 'mcp.40101', '请先登录后再访问 MCP 服务', null, '2026-12-07 10:00:00', '2026-12-07 10:00:00'),
        (6980, 'ERROR_CODE', NULL, 'en', 'US', 'mcp.40101', 'Sign in before accessing the MCP service', null, '2026-12-07 10:00:00', '2026-12-07 10:00:00'),
        (6981, 'ERROR_CODE', NULL, 'ja', 'JP', 'mcp.40101', 'MCP サービスにアクセスする前にログインしてください', null, '2026-12-07 10:00:00', '2026-12-07 10:00:00');
+
+-- g2rain_infra：nexus 上下文过长错误码文案
+INSERT INTO `i18n_message` (`id`, `message_usage_code`, `tag`, `language_code`, `region_code`, `message_code`, `message_text`, `extend_field`, `create_time`, `update_time`)
+VALUES (6982, 'ERROR_CODE', NULL, 'zh', 'CN', 'model_nexus.40012', '模型服务 {0:provider} 拒绝了请求：输入超过了模型的上下文长度。{1:message}', null, '2026-12-08 10:00:00', '2026-12-08 10:00:00'),
+       (6983, 'ERROR_CODE', NULL, 'en', 'US', 'model_nexus.40012', 'Model provider {0:provider} rejected the request: the input exceeds the model context length. {1:message}', null, '2026-12-08 10:00:00', '2026-12-08 10:00:00'),
+       (6985, 'ERROR_CODE', NULL, 'ja', 'JP', 'model_nexus.40012', 'モデルサービス {0:provider} がリクエストを拒否しました：入力がモデルのコンテキスト長を超えています。{1:message}', null, '2026-12-08 10:00:00', '2026-12-08 10:00:00');
+
+-- g2rain_infra：runtime 上下文过长错误码文案
+INSERT INTO `i18n_message` (`id`, `message_usage_code`, `tag`, `language_code`, `region_code`, `message_code`, `message_text`, `extend_field`, `create_time`, `update_time`)
+VALUES (6986, 'ERROR_CODE', NULL, 'zh', 'CN', 'agent_runtime.40035', '本次输入超过了模型的上下文长度', null, '2026-12-08 10:00:00', '2026-12-08 10:00:00'),
+       (6987, 'ERROR_CODE', NULL, 'en', 'US', 'agent_runtime.40035', 'The input exceeds the model context length', null, '2026-12-08 10:00:00', '2026-12-08 10:00:00'),
+       (6988, 'ERROR_CODE', NULL, 'ja', 'JP', 'agent_runtime.40035', '入力がモデルのコンテキスト長を超えています', null, '2026-12-08 10:00:00', '2026-12-08 10:00:00');
+
+-- g2rain_infra：finish 引用的表格不合法
+INSERT INTO `i18n_message` (`id`, `message_usage_code`, `tag`, `language_code`, `region_code`, `message_code`, `message_text`, `extend_field`, `create_time`, `update_time`)
+VALUES (6989, 'ERROR_CODE', NULL, 'zh', 'CN', 'agent_runtime.40036', '结论引用的表格不合法：条数超限、证据不可达，或路径不是数组或对象', null, '2026-12-08 10:00:00', '2026-12-08 10:00:00'),
+       (6990, 'ERROR_CODE', NULL, 'en', 'US', 'agent_runtime.40036', 'The finish tables are invalid: too many, evidence unreachable, or the path is not an array or object', null, '2026-12-08 10:00:00', '2026-12-08 10:00:00'),
+       (6991, 'ERROR_CODE', NULL, 'ja', 'JP', 'agent_runtime.40036', '結論が参照する表が不正です：件数が上限を超えている、証拠に到達できない、またはパスが配列でもオブジェクトでもありません', null, '2026-12-08 10:00:00', '2026-12-08 10:00:00');
+
+-- 表格附件省略提示
+INSERT INTO `i18n_message` (`id`, `message_usage_code`, `tag`, `language_code`, `region_code`, `message_code`, `message_text`, `extend_field`, `create_time`, `update_time`)
+VALUES (6992, 'UI_MESSAGE', 'CHAT_SHELL', 'zh', 'CN', 'CS_CHAT_ATTACHMENT_TABLE_OMITTED', '共 {total} 行，显示前 {shown} 行', null, '2026-12-08 10:00:00', '2026-12-08 10:00:00'),
+       (6993, 'UI_MESSAGE', 'CHAT_SHELL', 'en', 'US', 'CS_CHAT_ATTACHMENT_TABLE_OMITTED', '{total} rows in total, showing the first {shown}', null, '2026-12-08 10:00:00', '2026-12-08 10:00:00'),
+       (6995, 'UI_MESSAGE', 'CHAT_SHELL', 'ja', 'JP', 'CS_CHAT_ATTACHMENT_TABLE_OMITTED', '全 {total} 行のうち、先頭 {shown} 行を表示', null, '2026-12-08 10:00:00', '2026-12-08 10:00:00'),
+       (6996, 'UI_MESSAGE', 'AGENT', 'zh', 'CN', 'AGENT_CONVERSATION_TABLE_OMITTED', '共 {total} 行，显示前 {shown} 行', null, '2026-12-08 10:00:00', '2026-12-08 10:00:00'),
+       (6997, 'UI_MESSAGE', 'AGENT', 'en', 'US', 'AGENT_CONVERSATION_TABLE_OMITTED', '{total} rows in total, showing the first {shown}', null, '2026-12-08 10:00:00', '2026-12-08 10:00:00'),
+       (6998, 'UI_MESSAGE', 'AGENT', 'ja', 'JP', 'AGENT_CONVERSATION_TABLE_OMITTED', '全 {total} 行のうち、先頭 {shown} 行を表示', null, '2026-12-08 10:00:00', '2026-12-08 10:00:00');
+
+-- 历史对话检索参数不合法
+INSERT INTO `i18n_message` (`id`, `message_usage_code`, `tag`, `language_code`, `region_code`, `message_code`, `message_text`, `extend_field`, `create_time`, `update_time`)
+VALUES (6999, 'ERROR_CODE', NULL, 'zh', 'CN', 'agent_runtime.40037', '历史对话检索参数不合法：关键词至少两个字且以空格分隔，范围、日期或页码不正确', null, '2026-12-08 10:00:00', '2026-12-08 10:00:00'),
+       (7000, 'ERROR_CODE', NULL, 'en', 'US', 'agent_runtime.40037', 'Dialogue search arguments are invalid: each keyword must be at least two characters and separated by spaces; scope, date, or page is incorrect', null, '2026-12-08 10:00:00', '2026-12-08 10:00:00'),
+       (7001, 'ERROR_CODE', NULL, 'ja', 'JP', 'agent_runtime.40037', '会話検索の引数が不正です：キーワードは2文字以上で空白区切り、範囲・日付・ページが正しくありません', null, '2026-12-08 10:00:00', '2026-12-08 10:00:00');
+
+-- 系统错误码：敏感配置加解密失败
+INSERT INTO `i18n_message` (`id`, `message_usage_code`, `tag`, `language_code`, `region_code`, `message_code`, `message_text`, `extend_field`, `create_time`, `update_time`)
+VALUES (7002, 'ERROR_CODE', NULL, 'zh', 'CN', 'system.50015', '敏感配置加解密失败，请检查密钥配置', null, '2026-12-09 12:00:00', '2026-12-09 12:00:00'),
+       (7003, 'ERROR_CODE', NULL, 'en', 'US', 'system.50015', 'Failed to encrypt or decrypt sensitive configuration. Please check the secret key.', null, '2026-12-09 12:00:00', '2026-12-09 12:00:00'),
+       (7005, 'ERROR_CODE', NULL, 'ja', 'JP', 'system.50015', '機密設定の暗号化または復号に失敗しました。秘密鍵の設定を確認してください。', null, '2026-12-09 12:00:00', '2026-12-09 12:00:00');

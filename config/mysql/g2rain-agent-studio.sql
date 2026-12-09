@@ -58,28 +58,7 @@ CREATE TABLE `skill_profile` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT=                             'Skill 定义表';
 
 -- ---------------------------------------------
--- 3. Tool 绑定 (skill_tool_binding)
--- ---------------------------------------------
-DROP TABLE IF EXISTS `skill_tool_binding`;
-
-CREATE TABLE `skill_tool_binding` (
-    `id` BIGINT NOT NULL COMMENT                                                                        '主键标识',
-    `organ_id` BIGINT NOT NULL COMMENT                                                                  '机构标识',
-    `skill_id` BIGINT NOT NULL COMMENT                                                                  'Skill主键（skill_profile.id）',
-    `tool_name` VARCHAR(256) NOT NULL COMMENT                                                           'Tool 名称（MCP tools/list）',
-    `enabled_flag` TINYINT NOT NULL DEFAULT 1 COMMENT                                                   '是否启用[0:否, 1:是]',
-    `description` VARCHAR(500) DEFAULT NULL COMMENT                                                     '备注',
-    `create_time` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP COMMENT                                      '创建时间',
-    `update_time` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT          '更新时间',
-    `version` INT NOT NULL DEFAULT 0 COMMENT                                                            '记录版本',
-    `delete_flag` TINYINT NOT NULL DEFAULT 0 COMMENT                                                    '逻辑删除标记[0:未删除, 1:已删除]',
-    PRIMARY KEY (`id`),
-    INDEX `idx_skill_id` (`skill_id`, `delete_flag`),
-    INDEX `idx_tool_name` (`tool_name`, `delete_flag`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT=                             'Skill Tool 绑定表';
-
--- ---------------------------------------------
--- 4. Skill 修订 (skill_revision)
+-- 3. Skill 修订 (skill_revision)
 -- ---------------------------------------------
 DROP TABLE IF EXISTS `skill_revision`;
 
@@ -92,7 +71,6 @@ CREATE TABLE `skill_revision` (
     `semantic_desc` VARCHAR(1000) DEFAULT NULL COMMENT                                                  '快照：语义描述',
     `skill_manual` MEDIUMTEXT DEFAULT NULL COMMENT                                                      '快照：操作手册',
     `skill_contract` JSON DEFAULT NULL COMMENT                                                          '快照：执行契约',
-    `tool_names` JSON DEFAULT NULL COMMENT                                                              '快照：绑定的业务工具名数组',
     `status` VARCHAR(32) NOT NULL DEFAULT 'DRAFT' COMMENT                                               '状态[DRAFT:草稿, PUBLISHED:当前发布, SUPERSEDED:已被替代, DISCARDED:已丢弃]',
     `origin` VARCHAR(32) NOT NULL DEFAULT 'MANUAL' COMMENT                                              '来源方式[MANUAL:人工保存, CANDIDATE:候选草稿, ROLLBACK:回滚]',
     `base_revision_no` INT DEFAULT NULL COMMENT                                                         '草稿基于的已发布修订号',
@@ -107,7 +85,7 @@ CREATE TABLE `skill_revision` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT=                             'Skill 修订表';
 
 -- ---------------------------------------------
--- 5. Chat 问题模板 (chat_prompt_template)
+-- 4. Chat 问题模板 (chat_prompt_template)
 -- ---------------------------------------------
 DROP TABLE IF EXISTS `chat_prompt_template`;
 
@@ -127,7 +105,7 @@ CREATE TABLE `chat_prompt_template` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT=                             'Chat 问题模板';
 
 -- ---------------------------------------------
--- 6. 智能体会话绑定 (agent_session_binding)
+-- 5. 智能体会话绑定 (agent_session_binding)
 -- ---------------------------------------------
 DROP TABLE IF EXISTS `agent_session_binding`;
 
@@ -256,47 +234,6 @@ VALUES
 - 需要的输入：客户的问题（必要时结合对话上下文）。
 - 产出：知识问答返回的答复。', '{"version": "1.0", "source": {"type": "CONTRACT"}, "mode": "REACT", "tools": {"native_g2rain_knowledge_post_knowledge_answer": {"args": {"topK": {"sources": ["MODEL"], "required": false}, "query": {"label": "问题", "sources": ["USER", "MODEL"]}, "allTagCodes": {"sources": ["USER"], "required": false}, "anyTagCodes": {"sources": ["USER"], "required": false}}, "error": {"code": "errorCode", "message": "errorMessage"}, "label": "知识问答", "success": {"op": "EQ", "path": "status", "value": 200}, "extracts": [{"key": "evidence", "path": "data.sources"}], "sideEffect": "NONE", "returnDirect": "data.answer"}}, "delegatable": true}', 'ACTIVE', NULL, 0, 0);
 
--- 技能工具绑定
-INSERT INTO `skill_tool_binding`
-(`id`, `organ_id`, `skill_id`, `tool_name`, `enabled_flag`, `description`, `version`, `delete_flag`)
-VALUES
-(9, 3, 3, 'native_g2rain_cms_get_web_site_list', 1, NULL, 0, 0),
-(10, 3, 3, 'native_g2rain_cms_post_web_site_save', 1, NULL, 0, 0),
-(11, 3, 3, 'native_g2rain_cms_post_web_site_update_status', 1, NULL, 0, 0),
-(12, 3, 3, 'native_g2rain_cms_delete_web_site_id', 1, NULL, 0, 0),
-(13, 3, 3, 'native_g2rain_cms_get_space_list', 1, NULL, 0, 0),
-(15, 3, 3, 'native_g2rain_cms_post_space_save', 1, NULL, 0, 0),
-(16, 3, 3, 'native_g2rain_cms_post_space_update_status', 1, NULL, 0, 0),
-(17, 3, 3, 'native_g2rain_cms_delete_space_id', 1, NULL, 0, 0),
-(18, 3, 3, 'native_g2rain_cms_get_channel_list', 1, NULL, 0, 0),
-(19, 3, 3, 'native_g2rain_cms_post_channel_save', 1, NULL, 0, 0),
-(20, 3, 3, 'native_g2rain_cms_post_channel_update_status', 1, NULL, 0, 0),
-(21, 3, 3, 'native_g2rain_cms_delete_channel_id', 1, NULL, 0, 0),
-(22, 3, 3, 'native_g2rain_cms_get_page_list', 1, NULL, 0, 0),
-(23, 3, 3, 'native_g2rain_cms_get_article_category_list', 1, NULL, 0, 0),
-(25, 3, 5, 'native_g2rain_cms_get_article_list', 1, NULL, 0, 0),
-(26, 3, 5, 'native_g2rain_cms_post_article_save', 1, NULL, 0, 0),
-(27, 3, 5, 'native_g2rain_cms_delete_article_id', 1, NULL, 0, 0),
-(28, 3, 5, 'native_g2rain_cms_get_article_category_list', 1, NULL, 0, 0),
-(29, 3, 5, 'native_g2rain_cms_post_article_category_save', 1, NULL, 0, 0),
-(30, 3, 5, 'native_g2rain_cms_post_article_category_update_status', 1, NULL, 0, 0),
-(31, 3, 5, 'native_g2rain_cms_delete_article_category_id', 1, NULL, 0, 0),
-(32, 3, 6, 'native_g2rain_cms_get_page_list', 1, NULL, 0, 0),
-(33, 3, 6, 'native_g2rain_cms_post_page_save', 1, NULL, 0, 0),
-(35, 3, 6, 'native_g2rain_cms_post_page_update_status', 1, NULL, 0, 0),
-(36, 3, 6, 'native_g2rain_cms_delete_page_id', 1, NULL, 0, 0),
-(37, 3, 7, 'native_g2rain_cms_get_tag_list', 1, NULL, 0, 0),
-(38, 3, 7, 'native_g2rain_cms_post_tag_save', 1, NULL, 0, 0),
-(39, 3, 7, 'native_g2rain_cms_delete_tag_id', 1, NULL, 0, 0),
-(50, 3, 7, 'native_g2rain_cms_post_tag_by_article', 1, NULL, 0, 0),
-(51, 3, 7, 'native_g2rain_cms_post_article_tag_relation_batch_add_tags', 1, NULL, 0, 0),
-(52, 3, 7, 'native_g2rain_cms_get_article_tag_relation_list', 1, NULL, 0, 0),
-(53, 3, 7, 'native_g2rain_cms_delete_article_tag_relation_id', 1, NULL, 0, 0),
-(55, 3, 5, 'native_g2rain_cms_get_space_list', 1, '文章技能解析 spaceId', 0, 0),
-(56, 3, 6, 'native_g2rain_cms_get_space_list', 1, '页面技能解析 spaceId', 0, 0),
-(57, 3, 6, 'native_g2rain_cms_post_space_save', 1, '页面技能空空间时自动创建', 0, 0),
-(58, 3, 7, 'native_g2rain_cms_get_article_list', 1, '打标技能按标题定位文章', 0, 0),
-(59, 3, 8, 'native_g2rain_knowledge_post_knowledge_answer', 1, NULL, 0, 0);
 
 -- Chat 问题模板
 INSERT INTO `chat_prompt_template`
@@ -319,23 +256,12 @@ VALUES
 (70, 3, 2, 'USER', 0, 0),
 (71, 3, 2, 'MEMBER', 0, 0);
 
--- 删除分类、页面前需校验是否被栏目挂载：文章与页面技能补充查询栏目
-INSERT INTO `skill_tool_binding`
-(`id`, `organ_id`, `skill_id`, `tool_name`, `enabled_flag`, `description`, `version`, `delete_flag`)
-VALUES
-(72, 3, 5, 'native_g2rain_cms_get_channel_list', 1, '校验分类是否被栏目使用', 0, 0),
-(73, 3, 6, 'native_g2rain_cms_get_channel_list', 1, '校验页面是否被栏目使用', 0, 0);
 
--- 文章发布与撤回改走状态变更接口
-INSERT INTO `skill_tool_binding`
-(`id`, `organ_id`, `skill_id`, `tool_name`, `enabled_flag`, `description`, `version`, `delete_flag`)
-VALUES
-(75, 3, 5, 'native_g2rain_cms_post_article_update_status', 1, '发布与撤回文章', 0, 0);
 
 -- 存量技能补初版发布修订（revision_no = 1）
 INSERT INTO `skill_revision`
 (`id`, `organ_id`, `skill_id`, `revision_no`, `skill_name`, `semantic_desc`, `skill_manual`, `skill_contract`,
- `tool_names`, `status`, `origin`, `base_revision_no`, `note`, `version`, `delete_flag`)
+ `status`, `origin`, `base_revision_no`, `note`, `version`, `delete_flag`)
 SELECT
     100000 + s.id,
     s.organ_id,
@@ -345,12 +271,6 @@ SELECT
     s.semantic_desc,
     s.skill_manual,
     s.skill_contract,
-    COALESCE((
-        SELECT JSON_ARRAYAGG(b.tool_name)
-        FROM skill_tool_binding b
-        WHERE b.skill_id = s.id
-          AND (b.delete_flag = 0 OR b.delete_flag IS NULL)
-    ), JSON_ARRAY()),
     'PUBLISHED',
     'MANUAL',
     NULL,
