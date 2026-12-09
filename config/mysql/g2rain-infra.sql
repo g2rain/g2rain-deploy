@@ -7484,3 +7484,21 @@ INSERT INTO `i18n_message` (`id`, `message_usage_code`, `tag`, `language_code`, 
 VALUES (7002, 'ERROR_CODE', NULL, 'zh', 'CN', 'system.50015', '敏感配置加解密失败，请检查密钥配置', null, '2026-12-09 12:00:00', '2026-12-09 12:00:00'),
        (7003, 'ERROR_CODE', NULL, 'en', 'US', 'system.50015', 'Failed to encrypt or decrypt sensitive configuration. Please check the secret key.', null, '2026-12-09 12:00:00', '2026-12-09 12:00:00'),
        (7005, 'ERROR_CODE', NULL, 'ja', 'JP', 'system.50015', '機密設定の暗号化または復号に失敗しました。秘密鍵の設定を確認してください。', null, '2026-12-09 12:00:00', '2026-12-09 12:00:00');
+
+-- g2rain_infra：registry 下游 MCP 错误码文案
+INSERT INTO `i18n_message` (`id`, `message_usage_code`, `tag`, `language_code`, `region_code`, `message_code`, `message_text`, `extend_field`, `create_time`, `update_time`)
+VALUES (7006, 'ERROR_CODE', NULL, 'zh', 'CN', 'mcp.50008', '未配置敏感请求头密钥，无法保存或解密敏感请求头', null, '2026-12-09 16:00:00', '2026-12-09 16:00:00'),
+       (7007, 'ERROR_CODE', NULL, 'en', 'US', 'mcp.50008', 'Secret key is not configured; cannot store secret headers', null, '2026-12-09 16:00:00', '2026-12-09 16:00:00'),
+       (7008, 'ERROR_CODE', NULL, 'ja', 'JP', 'mcp.50008', '機密リクエストヘッダー用の秘密鍵が未設定のため、保存または復号できません', null, '2026-12-09 16:00:00', '2026-12-09 16:00:00'),
+       (7009, 'ERROR_CODE', NULL, 'zh', 'CN', 'mcp.42201', '下游 MCP 服务未返回 serverInfo.name', null, '2026-12-09 16:00:00', '2026-12-09 16:00:00'),
+       (7010, 'ERROR_CODE', NULL, 'en', 'US', 'mcp.42201', 'Downstream MCP server did not return serverInfo.name', null, '2026-12-09 16:00:00', '2026-12-09 16:00:00'),
+       (7011, 'ERROR_CODE', NULL, 'ja', 'JP', 'mcp.42201', '下流の MCP サーバーが serverInfo.name を返しませんでした', null, '2026-12-09 16:00:00', '2026-12-09 16:00:00'),
+       (7012, 'ERROR_CODE', NULL, 'zh', 'CN', 'mcp.50201', '下游 MCP 调用失败：{0:message}', null, '2026-12-09 16:00:00', '2026-12-09 16:00:00'),
+       (7013, 'ERROR_CODE', NULL, 'en', 'US', 'mcp.50201', 'Downstream MCP call failed: {0:message}', null, '2026-12-09 16:00:00', '2026-12-09 16:00:00'),
+       (7015, 'ERROR_CODE', NULL, 'ja', 'JP', 'mcp.50201', '下流 MCP の呼び出しに失敗しました：{0:message}', null, '2026-12-09 16:00:00', '2026-12-09 16:00:00'),
+       (7016, 'ERROR_CODE', NULL, 'zh', 'CN', 'mcp.50301', '下游 MCP 服务不可用：{0:message}', null, '2026-12-09 16:00:00', '2026-12-09 16:00:00'),
+       (7017, 'ERROR_CODE', NULL, 'en', 'US', 'mcp.50301', 'Downstream MCP server is unavailable: {0:message}', null, '2026-12-09 16:00:00', '2026-12-09 16:00:00'),
+       (7018, 'ERROR_CODE', NULL, 'ja', 'JP', 'mcp.50301', '下流の MCP サーバーを利用できません：{0:message}', null, '2026-12-09 16:00:00', '2026-12-09 16:00:00'),
+       (7019, 'ERROR_CODE', NULL, 'zh', 'CN', 'mcp.50401', '下游 MCP 调用超时：{0:message}', null, '2026-12-09 16:00:00', '2026-12-09 16:00:00'),
+       (7020, 'ERROR_CODE', NULL, 'en', 'US', 'mcp.50401', 'Downstream MCP call timed out: {0:message}', null, '2026-12-09 16:00:00', '2026-12-09 16:00:00'),
+       (7021, 'ERROR_CODE', NULL, 'ja', 'JP', 'mcp.50401', '下流 MCP の呼び出しがタイムアウトしました：{0:message}', null, '2026-12-09 16:00:00', '2026-12-09 16:00:00');
