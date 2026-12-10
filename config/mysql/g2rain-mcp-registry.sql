@@ -19,8 +19,6 @@ CREATE TABLE `mcp_external_service` (
     `endpoint` VARCHAR(512) NOT NULL COMMENT                                                            '调用基址(http/https，含上下文路径，如 https://erp.example.com/api)',
     `protocol` VARCHAR(32) NOT NULL DEFAULT 'OPENAPI' COMMENT                                           '接入方式[OPENAPI, MCP]',
     `headers` JSON DEFAULT NULL COMMENT                                                                 '请求头[{name, value, secret}]；secret 为 true 的 value 加密存储',
-    `success_rule` JSON DEFAULT NULL COMMENT                                                            '服务级成功判定{path, op, value}',
-    `error_rule` JSON DEFAULT NULL COMMENT                                                              '服务级错误定位{code, message}',
     `resource_type` VARCHAR(32) NOT NULL COMMENT                                                        '资源类型[EXTENSION:扩展系统, CUSTOMER:租户系统]',
     `status` VARCHAR(32) NOT NULL DEFAULT 'ACTIVE' COMMENT                                              '状态[ACTIVE:启用, INACTIVE:禁用]',
     `description` VARCHAR(500) DEFAULT NULL COMMENT                                                     '说明',
