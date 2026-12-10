@@ -7502,3 +7502,12 @@ VALUES (7006, 'ERROR_CODE', NULL, 'zh', 'CN', 'mcp.50008', '未配置敏感请�
        (7019, 'ERROR_CODE', NULL, 'zh', 'CN', 'mcp.50401', '下游 MCP 调用超时：{0:message}', null, '2026-12-09 16:00:00', '2026-12-09 16:00:00'),
        (7020, 'ERROR_CODE', NULL, 'en', 'US', 'mcp.50401', 'Downstream MCP call timed out: {0:message}', null, '2026-12-09 16:00:00', '2026-12-09 16:00:00'),
        (7021, 'ERROR_CODE', NULL, 'ja', 'JP', 'mcp.50401', '下流 MCP の呼び出しがタイムアウトしました：{0:message}', null, '2026-12-09 16:00:00', '2026-12-09 16:00:00');
+
+-- agent-runtime：会话摘要 / 历史对话检索界面文案
+INSERT INTO `i18n_message` (`id`, `message_usage_code`, `tag`, `language_code`, `region_code`, `message_code`, `message_text`, `extend_field`, `create_time`, `update_time`)
+VALUES (7022, 'UI_MESSAGE', 'AGENT_RUNTIME', 'zh', 'CN', 'model.dialogue_summary', '会话摘要', null, '2026-12-10 10:00:00', '2026-12-10 10:00:00'),
+       (7023, 'UI_MESSAGE', 'AGENT_RUNTIME', 'en', 'US', 'model.dialogue_summary', 'Summarizing the conversation', null, '2026-12-10 10:00:00', '2026-12-10 10:00:00'),
+       (7025, 'UI_MESSAGE', 'AGENT_RUNTIME', 'ja', 'JP', 'model.dialogue_summary', '会話を要約しています', null, '2026-12-10 10:00:00', '2026-12-10 10:00:00'),
+       (7026, 'UI_MESSAGE', 'AGENT_RUNTIME', 'zh', 'CN', 'step.dialogue_search', '检索历史对话', null, '2026-12-10 10:00:00', '2026-12-10 10:00:00'),
+       (7027, 'UI_MESSAGE', 'AGENT_RUNTIME', 'en', 'US', 'step.dialogue_search', 'Searching conversation history', null, '2026-12-10 10:00:00', '2026-12-10 10:00:00'),
+       (7028, 'UI_MESSAGE', 'AGENT_RUNTIME', 'ja', 'JP', 'step.dialogue_search', '会話履歴を検索しています', null, '2026-12-10 10:00:00', '2026-12-10 10:00:00');
