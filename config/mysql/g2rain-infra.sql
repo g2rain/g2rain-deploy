@@ -7520,3 +7520,9 @@ VALUES (7029, 'ERROR_CODE', NULL, 'zh', 'CN', 'agent_runtime.40038', '本轮附�
        (7032, 'ERROR_CODE', NULL, 'zh', 'CN', 'agent_runtime.40039', '单个附件内容超过字符上限：{0:limit}', null, '2026-12-10 10:00:00', '2026-12-10 10:00:00'),
        (7033, 'ERROR_CODE', NULL, 'en', 'US', 'agent_runtime.40039', 'A single attachment exceeds the character limit: {0:limit}', null, '2026-12-10 10:00:00', '2026-12-10 10:00:00'),
        (7035, 'ERROR_CODE', NULL, 'ja', 'JP', 'agent_runtime.40039', '1件の添付内容が文字数の上限を超えています：{0:limit}', null, '2026-12-10 10:00:00', '2026-12-10 10:00:00');
+
+-- agent-runtime：状态层内部错误
+INSERT INTO `i18n_message` (`id`, `message_usage_code`, `tag`, `language_code`, `region_code`, `message_code`, `message_text`, `extend_field`, `create_time`, `update_time`)
+VALUES (7036, 'ERROR_CODE', NULL, 'zh', 'CN', 'agent_runtime.50013', '状态层内部错误：{0:detail}', null, '2026-12-10 18:00:00', '2026-12-10 18:00:00'),
+       (7037, 'ERROR_CODE', NULL, 'en', 'US', 'agent_runtime.50013', 'Internal state error: {0:detail}', null, '2026-12-10 18:00:00', '2026-12-10 18:00:00'),
+       (7038, 'ERROR_CODE', NULL, 'ja', 'JP', 'agent_runtime.50013', '状態層の内部エラー：{0:detail}', null, '2026-12-10 18:00:00', '2026-12-10 18:00:00');
