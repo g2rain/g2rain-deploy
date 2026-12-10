@@ -7511,3 +7511,12 @@ VALUES (7022, 'UI_MESSAGE', 'AGENT_RUNTIME', 'zh', 'CN', 'model.dialogue_summary
        (7026, 'UI_MESSAGE', 'AGENT_RUNTIME', 'zh', 'CN', 'step.dialogue_search', '检索历史对话', null, '2026-12-10 10:00:00', '2026-12-10 10:00:00'),
        (7027, 'UI_MESSAGE', 'AGENT_RUNTIME', 'en', 'US', 'step.dialogue_search', 'Searching conversation history', null, '2026-12-10 10:00:00', '2026-12-10 10:00:00'),
        (7028, 'UI_MESSAGE', 'AGENT_RUNTIME', 'ja', 'JP', 'step.dialogue_search', '会話履歴を検索しています', null, '2026-12-10 10:00:00', '2026-12-10 10:00:00');
+
+-- agent-runtime：本轮附件条数与单条字符上限
+INSERT INTO `i18n_message` (`id`, `message_usage_code`, `tag`, `language_code`, `region_code`, `message_code`, `message_text`, `extend_field`, `create_time`, `update_time`)
+VALUES (7029, 'ERROR_CODE', NULL, 'zh', 'CN', 'agent_runtime.40038', '本轮附件条数已达上限：{0:limit}', null, '2026-12-10 10:00:00', '2026-12-10 10:00:00'),
+       (7030, 'ERROR_CODE', NULL, 'en', 'US', 'agent_runtime.40038', 'Attachment count for this turn has reached the limit: {0:limit}', null, '2026-12-10 10:00:00', '2026-12-10 10:00:00'),
+       (7031, 'ERROR_CODE', NULL, 'ja', 'JP', 'agent_runtime.40038', 'このターンの添付件数が上限に達しました：{0:limit}', null, '2026-12-10 10:00:00', '2026-12-10 10:00:00'),
+       (7032, 'ERROR_CODE', NULL, 'zh', 'CN', 'agent_runtime.40039', '单个附件内容超过字符上限：{0:limit}', null, '2026-12-10 10:00:00', '2026-12-10 10:00:00'),
+       (7033, 'ERROR_CODE', NULL, 'en', 'US', 'agent_runtime.40039', 'A single attachment exceeds the character limit: {0:limit}', null, '2026-12-10 10:00:00', '2026-12-10 10:00:00'),
+       (7035, 'ERROR_CODE', NULL, 'ja', 'JP', 'agent_runtime.40039', '1件の添付内容が文字数の上限を超えています：{0:limit}', null, '2026-12-10 10:00:00', '2026-12-10 10:00:00');
