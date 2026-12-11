@@ -7539,3 +7539,17 @@ VALUES (7039, 'UI_MESSAGE', 'AGENT_RUNTIME', 'zh', 'CN', 'step.route.detail', '{
        (7063, 'UI_MESSAGE', 'AGENT_RUNTIME', 'en', 'US', 'join.arrow', ' → ', null, '2026-12-10 20:00:00', '2026-12-10 20:00:00'),
        (7065, 'UI_MESSAGE', 'AGENT_RUNTIME', 'ja', 'JP', 'join.arrow', ' → ', null, '2026-12-10 20:00:00', '2026-12-10 20:00:00');
 
+INSERT INTO `i18n_message` (`id`, `message_usage_code`, `tag`, `language_code`, `region_code`, `message_code`, `message_text`, `extend_field`, `create_time`, `update_time`)
+VALUES (7066, 'UI_MESSAGE', 'CHAT_SHELL', 'zh', 'CN', 'CS_CHAT_LIST_LOADING_MORE', '加载更多…', null, '2026-12-11 19:00:00', '2026-12-11 19:00:00'),
+       (7067, 'UI_MESSAGE', 'CHAT_SHELL', 'en', 'US', 'CS_CHAT_LIST_LOADING_MORE', 'Loading more…', null, '2026-12-11 19:00:00', '2026-12-11 19:00:00'),
+       (7068, 'UI_MESSAGE', 'CHAT_SHELL', 'ja', 'JP', 'CS_CHAT_LIST_LOADING_MORE', 'さらに読み込み中…', null, '2026-12-11 19:00:00', '2026-12-11 19:00:00'),
+       (7069, 'UI_MESSAGE', 'CHAT_SHELL', 'zh', 'CN', 'CS_CHAT_LIST_NO_MORE', '没有更多会话', null, '2026-12-11 19:00:00', '2026-12-11 19:00:00'),
+       (7070, 'UI_MESSAGE', 'CHAT_SHELL', 'en', 'US', 'CS_CHAT_LIST_NO_MORE', 'No more conversations', null, '2026-12-11 19:00:00', '2026-12-11 19:00:00'),
+       (7071, 'UI_MESSAGE', 'CHAT_SHELL', 'ja', 'JP', 'CS_CHAT_LIST_NO_MORE', 'これ以上の会話はありません', null, '2026-12-11 19:00:00', '2026-12-11 19:00:00'),
+       (7072, 'UI_MESSAGE', 'CHAT_SHELL', 'zh', 'CN', 'CS_CHAT_MSG_LOADING_EARLIER', '加载更早消息…', null, '2026-12-11 19:00:00', '2026-12-11 19:00:00'),
+       (7073, 'UI_MESSAGE', 'CHAT_SHELL', 'en', 'US', 'CS_CHAT_MSG_LOADING_EARLIER', 'Loading earlier messages…', null, '2026-12-11 19:00:00', '2026-12-11 19:00:00'),
+       (7074, 'UI_MESSAGE', 'CHAT_SHELL', 'ja', 'JP', 'CS_CHAT_MSG_LOADING_EARLIER', '以前のメッセージを読み込み中…', null, '2026-12-11 19:00:00', '2026-12-11 19:00:00'),
+       (7075, 'UI_MESSAGE', 'CHAT_SHELL', 'zh', 'CN', 'CS_CHAT_MSG_NO_EARLIER', '没有更早的消息', null, '2026-12-11 19:00:00', '2026-12-11 19:00:00'),
+       (7076, 'UI_MESSAGE', 'CHAT_SHELL', 'en', 'US', 'CS_CHAT_MSG_NO_EARLIER', 'No earlier messages', null, '2026-12-11 19:00:00', '2026-12-11 19:00:00'),
+       (7077, 'UI_MESSAGE', 'CHAT_SHELL', 'ja', 'JP', 'CS_CHAT_MSG_NO_EARLIER', 'これより前のメッセージはありません', null, '2026-12-11 19:00:00', '2026-12-11 19:00:00');
+
