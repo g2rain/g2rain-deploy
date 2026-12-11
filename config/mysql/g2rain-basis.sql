@@ -639,6 +639,28 @@ CREATE TABLE `anonymous_visitor` (
     UNIQUE KEY `uk_organ_thumbprint` (`organ_id`, `key_thumbprint`, (IF(delete_flag = 0, 0, NULL)))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT=                             '匿名访客表';
 
+CREATE TABLE `file_object` (
+    `id` BIGINT NOT NULL COMMENT                                                                        '文件标识',
+    `organ_id` BIGINT NOT NULL COMMENT                                                                  '机构标识（租户机构）',
+    `user_id` BIGINT DEFAULT NULL COMMENT                                                               '上传或生成该文件的用户；系统产生时为空',
+    `file_key` VARCHAR(40) NOT NULL COLLATE utf8mb4_bin COMMENT                                         '访问标识（fo_ 前缀 + base62 随机串，不可枚举，区分大小写）',
+    `name` VARCHAR(255) NOT NULL COMMENT                                                                '文件名（含扩展名）',
+    `content_type` VARCHAR(128) NOT NULL COMMENT                                                        '按内容识别的 MIME 类型',
+    `size` BIGINT NOT NULL COMMENT                                                                      '字节数',
+    `sha256` CHAR(64) NOT NULL COMMENT                                                                  '内容摘要（十六进制）',
+    `storage` VARCHAR(32) NOT NULL COMMENT                                                              '存储实例名（配置中的 platform）',
+    `storage_path` VARCHAR(512) NOT NULL COMMENT                                                        '存储内的相对路径',
+    `public_flag` TINYINT NOT NULL DEFAULT 0 COMMENT                                                    '公开标识[0:否, 1:是]；公开后可经公开地址免登录访问',
+    `source` VARCHAR(32) NOT NULL COMMENT                                                               '来源[UPLOAD:上传, GENERATED:生成]',
+    `create_time` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP COMMENT                                      '创建时间',
+    `update_time` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT          '更新时间',
+    `version` INT NOT NULL DEFAULT 0 COMMENT                                                            '记录版本',
+    `delete_flag` TINYINT NOT NULL DEFAULT 0 COMMENT                                                    '删除标识[0:未删除, 1:已删除]',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_file_key` (`file_key`, (IF(delete_flag = 0, 0, NULL))),
+    INDEX `idx_organ_user` (`organ_id`, `user_id`, (IF(delete_flag = 0, 0, NULL)))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT=                             '文件库';
+
 -- 账号
 INSERT INTO `passport`
 (`id`, `username`, `password`, `real_name`, `sex`, `birthday`, `id_no`, `mobile`, `email`, `status`, `create_time`, `update_time`)
