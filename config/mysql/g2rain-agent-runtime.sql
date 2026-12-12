@@ -362,3 +362,88 @@ ALTER TABLE `chat_conversation`
     ADD COLUMN `summary_until_message_id` VARCHAR(64) DEFAULT NULL COMMENT '摘要边界：覆盖到的最后一条消息的 message_id' AFTER `summary_until_ms`;
 
 ALTER TABLE `chat_message` ADD FULLTEXT INDEX `ft_content` (`content`) WITH PARSER ngram;
+
+-- ---------------------------------------------
+-- 12. 定时任务 (schedule_task)
+-- ---------------------------------------------
+DROP TABLE IF EXISTS `schedule_task`;
+
+CREATE TABLE `schedule_task` (
+    `id` BIGINT NOT NULL COMMENT                                                                        '主键标识',
+    `organ_id` BIGINT NOT NULL COMMENT                                                                  '机构标识',
+    `user_id` BIGINT NOT NULL COMMENT                                                                   '创建者用户标识（身份锚点）',
+    `passport_id` BIGINT NOT NULL COMMENT                                                               '创建者通行证标识（身份锚点）',
+    `application_id` BIGINT NOT NULL COMMENT                                                            '创建时的应用标识（身份锚点）',
+    `accept_language` VARCHAR(32) DEFAULT NULL COMMENT                                                  '创建时的语言（身份锚点）',
+    `time_zone` VARCHAR(64) NOT NULL COMMENT                                                            '执行时区（IANA，取自浏览器）',
+    `agent_id` BIGINT NOT NULL COMMENT                                                                  '执行的数字员工',
+    `task_name` VARCHAR(128) NOT NULL COMMENT                                                           '任务名称',
+    `prompt` TEXT NOT NULL COMMENT                                                                      '每次执行发给数字员工的内容',
+    `schedule_type` VARCHAR(16) NOT NULL COMMENT                                                        '调度类型[ONCE:仅一次, CRON:周期]',
+    `cron_expr` VARCHAR(64) DEFAULT NULL COMMENT                                                        'CRON 表达式（前端由周期选项转换）',
+    `run_at` TIMESTAMP NULL DEFAULT NULL COMMENT                                                        'ONCE 的执行时间',
+    `notify_channels` JSON DEFAULT NULL COMMENT                                                         '通知渠道列表（第一期不使用）',
+    `status` VARCHAR(16) NOT NULL DEFAULT 'ACTIVE' COMMENT                                              '状态[ACTIVE:启用, PAUSED:暂停, ENDED:结束]',
+    `pause_reason` VARCHAR(64) DEFAULT NULL COMMENT                                                     '自动暂停原因（错误码）',
+    `next_fire_at` TIMESTAMP NULL DEFAULT NULL COMMENT                                                  '下次执行时间（展示用）',
+    `last_fire_at` TIMESTAMP NULL DEFAULT NULL COMMENT                                                  '最近执行时间（展示用）',
+    `run_count` INT NOT NULL DEFAULT 0 COMMENT                                                          '累计执行次数（展示用）',
+    `create_time` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP COMMENT                                      '创建时间',
+    `update_time` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT          '更新时间',
+    `version` INT NOT NULL DEFAULT 0 COMMENT                                                            '记录版本',
+    `delete_flag` TINYINT NOT NULL DEFAULT 0 COMMENT                                                    '删除标识[0:未删除, 1:已删除]',
+    PRIMARY KEY (`id`),
+    INDEX `idx_organ_user` (`organ_id`, `user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT=                             '定时任务表';
+
+-- ---------------------------------------------
+-- 13. 定时任务执行记录 (schedule_run)
+-- ---------------------------------------------
+DROP TABLE IF EXISTS `schedule_run`;
+
+CREATE TABLE `schedule_run` (
+    `id` BIGINT NOT NULL COMMENT                                                                        '主键标识',
+    `organ_id` BIGINT NOT NULL COMMENT                                                                  '机构标识',
+    `task_id` BIGINT NOT NULL COMMENT                                                                   '定时任务标识（schedule_task.id）',
+    `fire_at` TIMESTAMP NOT NULL COMMENT                                                                '计划执行时间',
+    `status` VARCHAR(16) NOT NULL COMMENT                                                               '状态[RUNNING:执行中, DONE:完成, WAITING:待确认, FAILED:失败, SKIPPED:跳过]',
+    `conversation_id` VARCHAR(64) DEFAULT NULL COMMENT                                                  '本次执行的会话',
+    `trace_id` VARCHAR(64) DEFAULT NULL COMMENT                                                         '本次执行的追踪号',
+    `started_at` TIMESTAMP NULL DEFAULT NULL COMMENT                                                    '开始时间',
+    `ended_at` TIMESTAMP NULL DEFAULT NULL COMMENT                                                      '结束时间',
+    `error_code` VARCHAR(64) DEFAULT NULL COMMENT                                                       '失败错误码',
+    `skip_reason` VARCHAR(64) DEFAULT NULL COMMENT                                                      '跳过原因',
+    `read_flag` TINYINT NOT NULL DEFAULT 0 COMMENT                                                      '已读标识[0:未读, 1:已读]',
+    `create_time` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP COMMENT                                      '创建时间',
+    `update_time` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT          '更新时间',
+    `version` INT NOT NULL DEFAULT 0 COMMENT                                                            '记录版本',
+    `delete_flag` TINYINT NOT NULL DEFAULT 0 COMMENT                                                    '删除标识[0:未删除, 1:已删除]',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_task_fire` (`task_id`, `fire_at`),
+    INDEX `idx_organ_task` (`organ_id`, `task_id`),
+    INDEX `idx_create_time` (`create_time`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT=                             '定时任务执行记录表';
+
+-- ---------------------------------------------
+-- 14. db-scheduler 调度表 (scheduled_tasks，第三方库固定结构，不生成 CRUD)
+-- ---------------------------------------------
+DROP TABLE IF EXISTS `scheduled_tasks`;
+
+CREATE TABLE `scheduled_tasks` (
+    `task_name` VARCHAR(100) NOT NULL COMMENT '任务类型名',
+    `task_instance` VARCHAR(100) NOT NULL COMMENT '任务实例标识（对应 schedule_task.id）',
+    `task_data` BLOB COMMENT '任务数据（序列化）',
+    `execution_time` DATETIME(6) NOT NULL COMMENT '下次执行时间',
+    `picked` BOOLEAN NOT NULL COMMENT '是否已被节点领取',
+    `picked_by` VARCHAR(50) COMMENT '领取节点',
+    `last_success` DATETIME(6) NULL COMMENT '最近成功时间',
+    `last_failure` DATETIME(6) NULL COMMENT '最近失败时间',
+    `consecutive_failures` INT COMMENT '连续失败次数',
+    `last_heartbeat` DATETIME(6) NULL COMMENT '执行中心跳时间',
+    `version` BIGINT NOT NULL COMMENT '乐观锁版本',
+    `priority` SMALLINT COMMENT '优先级',
+    PRIMARY KEY (`task_name`, `task_instance`),
+    INDEX `execution_time_idx` (`execution_time`),
+    INDEX `last_heartbeat_idx` (`last_heartbeat`),
+    INDEX `priority_execution_time_idx` (`priority` DESC, `execution_time` ASC)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT=                             'db-scheduler 调度表';
