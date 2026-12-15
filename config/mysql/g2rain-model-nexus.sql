@@ -22,6 +22,13 @@ CREATE TABLE `model_service_catalog` (
     `base_url` VARCHAR(255) NOT NULL COMMENT                                                            '模型服务地址',
     `api_key` VARCHAR(512) DEFAULT NULL COMMENT                                                         '访问密钥',
     `status` VARCHAR(32) NOT NULL DEFAULT 'ACTIVE' COMMENT                                              '状态[ACTIVE:启用,INACTIVE:禁用]',
+    `vision` TINYINT DEFAULT NULL COMMENT                                                               '支持图片输入[0:否,1:是]，LLM 必填',
+    `video` TINYINT DEFAULT NULL COMMENT                                                                '支持视频输入[0:否,1:是]，LLM 必填',
+    `tool_calling` TINYINT DEFAULT NULL COMMENT                                                         '支持函数调用[0:否,1:是]，LLM 必填',
+    `reasoning` TINYINT DEFAULT NULL COMMENT                                                            '推理模型[0:否,1:是]，LLM 必填',
+    `context_window` INT DEFAULT NULL COMMENT                                                           '上下文窗口 token 数',
+    `max_tokens` INT DEFAULT NULL COMMENT                                                               '最大输出 token 数',
+    `extra_body` JSON DEFAULT NULL COMMENT                                                              '附加请求参数（JSON 对象）',
     `description` VARCHAR(500) DEFAULT NULL COMMENT                                                     '说明',
     `create_time` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP COMMENT                                      '创建时间',
     `update_time` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT          '更新时间',
@@ -44,10 +51,9 @@ CREATE TABLE `model_service_profile` (
     `display_name` VARCHAR(64) NOT NULL COMMENT                                                         '展示名称',
     `selectable` TINYINT NOT NULL DEFAULT 1 COMMENT                                                     '对话可选[0:否, 1:是]',
     `default_flag` TINYINT NOT NULL DEFAULT 0 COMMENT                                                   '默认标识[0:否, 1:是]，同机构同类型唯一',
-    `temperature` DECIMAL(4, 2) DEFAULT NULL COMMENT                                                    '采样温度',
-    `top_p` DECIMAL(4, 2) DEFAULT NULL COMMENT                                                          'Top P 采样',
     `max_tokens` INT DEFAULT NULL COMMENT                                                               '最大输出 token 数',
-    `timeout_ms` INT DEFAULT NULL COMMENT                                                               '请求超时毫秒数',
+    `context_window` INT DEFAULT NULL COMMENT                                                           '上下文窗口 token 数',
+    `extra_body` JSON DEFAULT NULL COMMENT                                                              '附加请求参数（JSON 对象）',
     `status` VARCHAR(32) NOT NULL DEFAULT 'ACTIVE' COMMENT                                              '状态[ACTIVE:启用, INACTIVE:禁用]',
     `description` VARCHAR(500) DEFAULT NULL COMMENT                                                     '模型说明',
     `create_time` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP COMMENT                                      '创建时间',
@@ -89,8 +95,8 @@ VALUES (1, 'DeepSeek-V4-Flash-BW', 'LLM',    'MARKET', 'DeepSeek大语言模型'
        (3, 'Qwen3-Embedding-8B',   'VECTOR', 'CUSTOM', '千问向量模型',       'OPENAI', 'https://g2rain.com/api/model/v1', 'sk-xxx', 'ACTIVE', '千问自建向量模型'),
        (5, 'bge-reranker-v2-m3',   'RERANK', 'CUSTOM', '千问重排序模型',      'OPENAI', 'https://g2rain.com/api/model/v1', 'sk-xxx', 'ACTIVE', '千问重排序模型');
 
-INSERT INTO `model_service_profile` (`id`, `organ_id`, `catalog_id`, `model_type`, `display_name`, `selectable`, `default_flag`, `temperature`, `top_p`, `max_tokens`, `timeout_ms`, `status`, `description`)
-VALUES (6, 3, 1, 'LLM',    'DeepSeek-V4-Flash',  1, 1, 0.00, 1.00, 8192, 120000, 'ACTIVE', '千问大模型DeepSeek-V4-Flash'),
-       (7, 3, 2, 'LLM',    'Qwen3-8B',           0, 0, 0.00, 1.00, 4096, 120000, 'ACTIVE', '千问大模型Qwen3-8B'),
-       (8, 3, 3, 'VECTOR', 'Qwen3-Embedding-8B', 0, 1, NULL, NULL, NULL, 120000, 'ACTIVE', '千问自建向量模型'),
-       (9, 3, 5, 'RERANK', 'bge-reranker-v2-m3', 0, 1, NULL, NULL, NULL, 120000, 'ACTIVE', '千问重排序模型');
+INSERT INTO `model_service_profile` (`id`, `organ_id`, `catalog_id`, `model_type`, `display_name`, `selectable`, `default_flag`, `max_tokens`, `status`, `description`)
+VALUES (6, 3, 1, 'LLM',    'DeepSeek-V4-Flash',  1, 1, 8192, 'ACTIVE', '千问大模型DeepSeek-V4-Flash'),
+       (7, 3, 2, 'LLM',    'Qwen3-8B',           0, 0, 4096, 'ACTIVE', '千问大模型Qwen3-8B'),
+       (8, 3, 3, 'VECTOR', 'Qwen3-Embedding-8B', 0, 1, NULL,  'ACTIVE', '千问自建向量模型'),
+       (9, 3, 5, 'RERANK', 'bge-reranker-v2-m3', 0, 1, NULL,  'ACTIVE', '千问重排序模型');
