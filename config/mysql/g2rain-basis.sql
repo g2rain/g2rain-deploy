@@ -639,6 +639,32 @@ CREATE TABLE `anonymous_visitor` (
     UNIQUE KEY `uk_organ_thumbprint` (`organ_id`, `key_thumbprint`, (IF(delete_flag = 0, 0, NULL)))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT=                             '匿名访客表';
 
+-- =============================================
+-- 28. 租户存储配置表 (file_storage)
+-- =============================================
+DROP TABLE IF EXISTS `file_storage`;
+
+CREATE TABLE `file_storage` (
+    `id` BIGINT NOT NULL COMMENT                                                                        '存储配置标识',
+    `organ_id` BIGINT NOT NULL COMMENT                                                                  '机构标识（租户机构）',
+    `name` VARCHAR(64) NOT NULL COMMENT                                                                 '存储名称（同机构唯一）',
+    `type` VARCHAR(32) NOT NULL COMMENT                                                                 '存储类型[LOCAL:本地磁盘]',
+    `config` JSON NOT NULL COMMENT                                                                      '类型专有配置；LOCAL 为 {"dir": "目录名"}',
+    `status` VARCHAR(32) NOT NULL DEFAULT 'ACTIVE' COMMENT                                              '状态[ACTIVE:有效, INACTIVE:停用]',
+    `description` VARCHAR(512) DEFAULT NULL COMMENT                                                     '说明',
+    `create_time` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP COMMENT                                      '创建时间',
+    `update_time` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT          '更新时间',
+    `version` INT NOT NULL DEFAULT 0 COMMENT                                                            '记录版本',
+    `delete_flag` TINYINT NOT NULL DEFAULT 0 COMMENT                                                    '删除标识[0:未删除, 1:已删除]',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_organ_name` (`organ_id`, `name`, (IF(delete_flag = 0, 0, NULL)))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT=                             '租户存储配置表';
+
+-- =============================================
+-- 29. 文件库表 (file_object)
+-- =============================================
+DROP TABLE IF EXISTS `file_object`;
+
 CREATE TABLE `file_object` (
     `id` BIGINT NOT NULL COMMENT                                                                        '文件标识',
     `organ_id` BIGINT NOT NULL COMMENT                                                                  '机构标识（租户机构）',
@@ -648,8 +674,9 @@ CREATE TABLE `file_object` (
     `content_type` VARCHAR(128) NOT NULL COMMENT                                                        '按内容识别的 MIME 类型',
     `size` BIGINT NOT NULL COMMENT                                                                      '字节数',
     `sha256` CHAR(64) NOT NULL COMMENT                                                                  '内容摘要（十六进制）',
-    `storage` VARCHAR(32) NOT NULL COMMENT                                                              '存储实例名（配置中的 platform）',
+    `storage_id` BIGINT DEFAULT NULL COMMENT                                                            '租户存储ID（file_storage.id）；暂存文件为空，位于当前工作区',
     `storage_path` VARCHAR(512) NOT NULL COMMENT                                                        '存储内的相对路径',
+    `retention` VARCHAR(16) NOT NULL COMMENT                                                            '保留方式[TRANSIENT:暂存（工作区，到期清理）, PERSISTENT:持久（租户存储）]',
     `public_flag` TINYINT NOT NULL DEFAULT 0 COMMENT                                                    '公开标识[0:否, 1:是]；公开后可经公开地址免登录访问',
     `source` VARCHAR(32) NOT NULL COMMENT                                                               '来源[UPLOAD:上传, GENERATED:生成]',
     `create_time` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP COMMENT                                      '创建时间',
@@ -658,8 +685,34 @@ CREATE TABLE `file_object` (
     `delete_flag` TINYINT NOT NULL DEFAULT 0 COMMENT                                                    '删除标识[0:未删除, 1:已删除]',
     PRIMARY KEY (`id`),
     UNIQUE KEY `uk_file_key` (`file_key`, (IF(delete_flag = 0, 0, NULL))),
-    INDEX `idx_organ_user` (`organ_id`, `user_id`, (IF(delete_flag = 0, 0, NULL)))
+    INDEX `idx_organ_user` (`organ_id`, `user_id`, (IF(delete_flag = 0, 0, NULL))),
+    INDEX `idx_retention_create_time` (`retention`, `create_time`, (IF(delete_flag = 0, 0, NULL))),
+    INDEX `idx_storage_id` (`storage_id`, (IF(delete_flag = 0, 0, NULL)))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT=                             '文件库';
+
+-- =============================================
+-- 30. db-scheduler 调度表 (scheduled_tasks，第三方库固定结构，不生成 CRUD)
+-- =============================================
+DROP TABLE IF EXISTS `scheduled_tasks`;
+
+CREATE TABLE `scheduled_tasks` (
+    `task_name` VARCHAR(100) NOT NULL COMMENT                                                           '任务类型名',
+    `task_instance` VARCHAR(100) NOT NULL COMMENT                                                       '任务实例标识',
+    `task_data` BLOB COMMENT                                                                            '任务数据（序列化）',
+    `execution_time` DATETIME(6) NOT NULL COMMENT                                                       '下次执行时间',
+    `picked` BOOLEAN NOT NULL COMMENT                                                                   '是否已被节点领取',
+    `picked_by` VARCHAR(50) COMMENT                                                                     '领取节点',
+    `last_success` DATETIME(6) NULL COMMENT                                                             '最近成功时间',
+    `last_failure` DATETIME(6) NULL COMMENT                                                             '最近失败时间',
+    `consecutive_failures` INT COMMENT                                                                  '连续失败次数',
+    `last_heartbeat` DATETIME(6) NULL COMMENT                                                           '执行中心跳时间',
+    `version` BIGINT NOT NULL COMMENT                                                                   '乐观锁版本',
+    `priority` SMALLINT COMMENT                                                                         '优先级',
+    PRIMARY KEY (`task_name`, `task_instance`),
+    INDEX `execution_time_idx` (`execution_time`),
+    INDEX `last_heartbeat_idx` (`last_heartbeat`),
+    INDEX `priority_execution_time_idx` (`priority` DESC, `execution_time` ASC)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT=                             'db-scheduler 调度表';
 
 -- 账号
 INSERT INTO `passport`
@@ -707,16 +760,16 @@ VALUES
 INSERT INTO `application`
 (`id`, `organ_id`, `application_name`, `application_code`, `can_integrate`, `landing`, `api_key_supported`, `application_type`, `public_key_algorithm`, `public_key_format`, `public_key`, `access_token_expires_in`, `refresh_token_expires_in`, `endpoint_url`, `context_path`, `status`, `description`, `create_time`, `update_time`)
 VALUES
-    (15, 3, '租户应用门户', 'g2rain-main-shell',      0, 1, 0, 'SUPPORT', 'EC', 'PEM', '-----BEGIN PUBLIC KEY----- MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEXmlg1y2fUD9KJj4WB6DrRZU+iVwA yzz60AxRoFb2yDnBvYiiK9JR1p5QUw2jkR9RPvkZez1Kx2BqxwyOoWRV/A== -----END PUBLIC KEY----- ',        3600, 86400, '//__PLATFORM_HOST__:__PLATFORM_PORT__', '/main/',          'PUBLISHED', '面向租户用户的统一工作入口，提供应用导航与工作区，组合并承载租户可使用的业务子应用。', '2026-11-03 12:53:53', '2026-11-03 12:53:53'),
-    (16, 3, '运营应用门户', 'g2rain-admin-shell',     0, 1, 0, 'SUPPORT', 'EC', 'PEM', '-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEZMBTZa8NPPwULAeGWMnoSldUi+Va\nNS8x6yjHmNTZv6ZxQPsj9PUeisimjXLYsRqF6XdB3rmIU1/3wwVgZeRHVQ==\n-----END PUBLIC KEY-----\n',    3600, 86400, '//__PLATFORM_HOST__:__PLATFORM_PORT__', '/admin/',         'PUBLISHED', '面向平台运营人员的统一管理入口，提供管理导航与工作区，组合并承载平台运营管理类子应用。', '2026-11-03 12:53:53', '2026-11-03 12:53:53'),
-    (17, 3, '智能体网页端', 'g2rain-chat-shell',      0, 0, 0, 'SYSTEM',  'EC', 'PEM', '-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEgNOc9VTQ+oRYz8KGT8BowoWQn1UT\nNe7GLNOc+Crm5HJ1/LDMsnoq0SVeIb8QOZosNjucOZAB2TQJsMX9bPH7rg==\n-----END PUBLIC KEY-----\n',    3600, 86400, '//__PLATFORM_HOST__:__PLATFORM_PORT__', '/chat/',          'PUBLISHED', '提供 Web 渠道的智能体交互入口，支持与不同智能体对话，进行知识问答及经配置授权的企业业务能力调用。', '2026-11-03 12:53:53', '2026-11-03 12:53:53'),
-    (18, 3, '基础支撑平台', 'g2rain-infra-app',       1, 1, 0, 'SUPPORT', 'EC', 'PEM', '-----BEGIN PUBLIC KEY----- MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEAcmLmXDroj3aJiTFxP6oy5Q+3Tawz1LFg0BY1a5CRNynqpVvG+/wVGUhXf7KOJ7/nA2OO/H+IQaHryS+SXtnOA== -----END PUBLIC KEY----- ',         3600, 86400, '//__PLATFORM_HOST__:__PLATFORM_PORT__', '/infra/',         'PUBLISHED', '提供 SaaS 平台公共基础能力配置，包括数据字典、国际化文案、地域语言及全局序列等。', '2026-11-03 12:53:53', '2026-11-03 12:53:53'),
-    (19, 3, '平台管理中心', 'g2rain-manager-app',     1, 1, 0, 'SUPPORT', 'EC', 'PEM', '-----BEGIN PUBLIC KEY----- MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEXGDOn5B+GFE42lcMd5u47r6na9iE H1AzxAU49KiWBz17su0M1vPZ+s57bvMlYvbcPG2nfWcJvJzRuKUakrUhsA== -----END PUBLIC KEY----- ',        3600, 86400, '//__PLATFORM_HOST__:__PLATFORM_PORT__', '/manager/',       'PUBLISHED', '管理机构、平台人员、角色、权限及应用资源，提供平台运营管理与租户自助管理能力。', '2026-11-03 12:53:53', '2026-11-03 12:53:53'),
-    (20, 3, '组织权限平台', 'g2rain-department-app',  1, 0, 0, 'SYSTEM',  'EC', 'PEM', '-----BEGIN PUBLIC KEY----- MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEtghefsDYicSn9s7OsNlwIoIlVTYZ DN9bBwnvKQUENpPuCXZj+qBb+kQBh5C5inokwbjzjbxP2vP360mhfovhag== -----END PUBLIC KEY----- ',        3600, 86400, '//__PLATFORM_HOST__:__PLATFORM_PORT__', '/department/',    'PUBLISHED', '管理部门组织架构、数据权限模型、权限策略及权限小组，支撑业务组织管理与数据访问控制。', '2026-11-03 12:53:53', '2026-11-03 12:53:53'),
-    (21, 3, '会员服务平台', 'g2rain-member-app',      1, 0, 0, 'SYSTEM',  'EC', 'PEM', '-----BEGIN PUBLIC KEY-----\r\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEZeJpllERjPOMRPd1H03XkPMSC9vD\r\nxg85d0EIeAyMP6lGD9+u6VJlvo/BRViZnc7Nu7K9FnolpPovQmWPkREW1Q==\r\n-----END PUBLIC KEY-----',3600, 86400, '//__PLATFORM_HOST__:__PLATFORM_PORT__', '/member/',        'PUBLISHED', '提供会员资料管理、会员身份认证及相关会员自助服务。', '2026-11-03 12:53:53', '2026-11-03 12:53:53'),
-    (22, 3, '企业知识平台', 'g2rain-knowledge-app',   1, 0, 0, 'SYSTEM',  'EC', 'PEM', '-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEHCviWvPH3eB89iqPe4EezWhplDEn\nrayvGkqroq4a5objC6sZKEdJ9af09d9sW8r2SWTM60uWgHgZJF1cP/+PTg==\n-----END PUBLIC KEY-----\n',    3600, 86400, '//__PLATFORM_HOST__:__PLATFORM_PORT__', '/knowledge/',     'PUBLISHED', '管理企业知识内容，包括知识分类、标签、内容审核、发布及检索验证。', '2026-11-03 12:53:53', '2026-11-03 12:53:53'),
-    (23, 3, '智能体工作台', 'g2rain-agent-app',       1, 0, 1, 'SYSTEM',  'EC', 'PEM', '-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEu5XJI99fpvkkD552ffPnZseGAw5z\nTih5eS7KGJFY+S3d3mpvnzTq3Hj+ayqgtC0KGfRhn1CFySiJ89AlnnGSnQ==\n-----END PUBLIC KEY-----\n',    3600, 86400, '//__PLATFORM_HOST__:__PLATFORM_PORT__', '/agent/',         'PUBLISHED', '提供智能体与 Skill 配置、模型管理、MCP 服务及工具管理，以及会话观测和任务执行追踪。', '2026-11-03 12:53:53', '2026-11-03 12:53:53'),
-    (25, 3, '内容管理平台', 'g2rain-cms-app',         1, 0, 0, 'SYSTEM',  'EC', 'PEM', '-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE4z6oYfk8k/TTCzwhCMtzi6le8JTI\ng+dwCZECyLetKhkV8sVkjihmtEL6ak6i6W4tVYr8jcwY9Jm2q7AoscnO/g==\n-----END PUBLIC KEY-----\n',    3600, 86400, '//__PLATFORM_HOST__:__PLATFORM_PORT__', '/cms/',           'PUBLISHED', '管理站点、栏目、文章及页面等内容资源，支持网站内容组织与维护。', '2026-11-03 12:53:53', '2026-11-03 12:53:53');
+    (15, 3, '租户应用门户', 'g2rain-main-shell',      0, 1, 0, 'SUPPORT', 'EC', 'PEM', '-----BEGIN PUBLIC KEY----- MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEXmlg1y2fUD9KJj4WB6DrRZU+iVwA yzz60AxRoFb2yDnBvYiiK9JR1p5QUw2jkR9RPvkZez1Kx2BqxwyOoWRV/A== -----END PUBLIC KEY----- ',        3600, 86400, '//demo.g2rain.com', '/main/',          'PUBLISHED', '面向租户用户的统一工作入口，提供应用导航与工作区，组合并承载租户可使用的业务子应用。', '2026-11-03 12:53:53', '2026-11-03 12:53:53'),
+    (16, 3, '运营应用门户', 'g2rain-admin-shell',     0, 1, 0, 'SUPPORT', 'EC', 'PEM', '-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEZMBTZa8NPPwULAeGWMnoSldUi+Va\nNS8x6yjHmNTZv6ZxQPsj9PUeisimjXLYsRqF6XdB3rmIU1/3wwVgZeRHVQ==\n-----END PUBLIC KEY-----\n',    3600, 86400, '//demo.g2rain.com', '/admin/',         'PUBLISHED', '面向平台运营人员的统一管理入口，提供管理导航与工作区，组合并承载平台运营管理类子应用。', '2026-11-03 12:53:53', '2026-11-03 12:53:53'),
+    (17, 3, '智能体网页端', 'g2rain-chat-shell',      0, 0, 0, 'SYSTEM',  'EC', 'PEM', '-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEgNOc9VTQ+oRYz8KGT8BowoWQn1UT\nNe7GLNOc+Crm5HJ1/LDMsnoq0SVeIb8QOZosNjucOZAB2TQJsMX9bPH7rg==\n-----END PUBLIC KEY-----\n',    3600, 86400, '//demo.g2rain.com', '/chat/',          'PUBLISHED', '提供 Web 渠道的智能体交互入口，支持与不同智能体对话，进行知识问答及经配置授权的企业业务能力调用。', '2026-11-03 12:53:53', '2026-11-03 12:53:53'),
+    (18, 3, '基础支撑平台', 'g2rain-infra-app',       1, 1, 0, 'SUPPORT', 'EC', 'PEM', '-----BEGIN PUBLIC KEY----- MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEAcmLmXDroj3aJiTFxP6oy5Q+3Tawz1LFg0BY1a5CRNynqpVvG+/wVGUhXf7KOJ7/nA2OO/H+IQaHryS+SXtnOA== -----END PUBLIC KEY----- ',         3600, 86400, '//demo.g2rain.com', '/infra/',         'PUBLISHED', '提供 SaaS 平台公共基础能力配置，包括数据字典、国际化文案、地域语言及全局序列等。', '2026-11-03 12:53:53', '2026-11-03 12:53:53'),
+    (19, 3, '平台管理中心', 'g2rain-manager-app',     1, 1, 0, 'SUPPORT', 'EC', 'PEM', '-----BEGIN PUBLIC KEY----- MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEXGDOn5B+GFE42lcMd5u47r6na9iE H1AzxAU49KiWBz17su0M1vPZ+s57bvMlYvbcPG2nfWcJvJzRuKUakrUhsA== -----END PUBLIC KEY----- ',        3600, 86400, '//demo.g2rain.com', '/manager/',       'PUBLISHED', '管理机构、平台人员、角色、权限及应用资源，提供平台运营管理与租户自助管理能力。', '2026-11-03 12:53:53', '2026-11-03 12:53:53'),
+    (20, 3, '组织权限平台', 'g2rain-department-app',  1, 0, 0, 'SYSTEM',  'EC', 'PEM', '-----BEGIN PUBLIC KEY----- MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEtghefsDYicSn9s7OsNlwIoIlVTYZ DN9bBwnvKQUENpPuCXZj+qBb+kQBh5C5inokwbjzjbxP2vP360mhfovhag== -----END PUBLIC KEY----- ',        3600, 86400, '//demo.g2rain.com', '/department/',    'PUBLISHED', '管理部门组织架构、数据权限模型、权限策略及权限小组，支撑业务组织管理与数据访问控制。', '2026-11-03 12:53:53', '2026-11-03 12:53:53'),
+    (21, 3, '会员服务平台', 'g2rain-member-app',      1, 0, 0, 'SYSTEM',  'EC', 'PEM', '-----BEGIN PUBLIC KEY-----\r\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEZeJpllERjPOMRPd1H03XkPMSC9vD\r\nxg85d0EIeAyMP6lGD9+u6VJlvo/BRViZnc7Nu7K9FnolpPovQmWPkREW1Q==\r\n-----END PUBLIC KEY-----',3600, 86400, '//demo.g2rain.com', '/member/',        'PUBLISHED', '提供会员资料管理、会员身份认证及相关会员自助服务。', '2026-11-03 12:53:53', '2026-11-03 12:53:53'),
+    (22, 3, '企业知识平台', 'g2rain-knowledge-app',   1, 0, 0, 'SYSTEM',  'EC', 'PEM', '-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEHCviWvPH3eB89iqPe4EezWhplDEn\nrayvGkqroq4a5objC6sZKEdJ9af09d9sW8r2SWTM60uWgHgZJF1cP/+PTg==\n-----END PUBLIC KEY-----\n',    3600, 86400, '//demo.g2rain.com', '/knowledge/',     'PUBLISHED', '管理企业知识内容，包括知识分类、标签、内容审核、发布及检索验证。', '2026-11-03 12:53:53', '2026-11-03 12:53:53'),
+    (23, 3, '智能体工作台', 'g2rain-agent-app',       1, 0, 1, 'SYSTEM',  'EC', 'PEM', '-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEu5XJI99fpvkkD552ffPnZseGAw5z\nTih5eS7KGJFY+S3d3mpvnzTq3Hj+ayqgtC0KGfRhn1CFySiJ89AlnnGSnQ==\n-----END PUBLIC KEY-----\n',    3600, 86400, '//demo.g2rain.com', '/agent/',         'PUBLISHED', '提供智能体与 Skill 配置、模型管理、MCP 服务及工具管理，以及会话观测和任务执行追踪。', '2026-11-03 12:53:53', '2026-11-03 12:53:53'),
+    (25, 3, '内容管理平台', 'g2rain-cms-app',         1, 0, 0, 'SYSTEM',  'EC', 'PEM', '-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE4z6oYfk8k/TTCzwhCMtzi6le8JTI\ng+dwCZECyLetKhkV8sVkjihmtEL6ak6i6W4tVYr8jcwY9Jm2q7AoscnO/g==\n-----END PUBLIC KEY-----\n',    3600, 86400, '//demo.g2rain.com', '/cms/',           'PUBLISHED', '管理站点、栏目、文章及页面等内容资源，支持网站内容组织与维护。', '2026-11-03 12:53:53', '2026-11-03 12:53:53');
 
 -- 应用归类关系
 INSERT INTO `application_suite`

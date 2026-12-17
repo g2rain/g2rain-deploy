@@ -80,6 +80,7 @@ CREATE TABLE `model_usage_record` (
     `prompt_tokens` INT NOT NULL DEFAULT 0 COMMENT                                                      '输入 token 数',
     `completion_tokens` INT NOT NULL DEFAULT 0 COMMENT                                                  '输出 token 数',
     `total_tokens` INT NOT NULL DEFAULT 0 COMMENT                                                       '总 token 数',
+    `image_count` INT NOT NULL DEFAULT 0 COMMENT                                                        '生成图片张数',
     `create_time` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP COMMENT                                      '创建时间',
     `update_time` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT          '更新时间',
     `version` INT NOT NULL DEFAULT 0 COMMENT                                                            '记录版本',
@@ -87,6 +88,25 @@ CREATE TABLE `model_usage_record` (
     INDEX `idx_profile_id` (`profile_id`),
     INDEX `idx_organ_create_time` (`organ_id`, `create_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT=                             '模型用量记录';
+
+-- =============================================
+-- 4. 视频生成任务 (video_task)
+-- =============================================
+DROP TABLE IF EXISTS `video_task`;
+
+CREATE TABLE `video_task` (
+    `id` BIGINT NOT NULL COMMENT                                                                        '主键标识',
+    `organ_id` BIGINT NOT NULL COMMENT                                                                  '机构标识',
+    `profile_id` BIGINT NOT NULL COMMENT                                                                '模型服务配置标识',
+    `provider_task_id` VARCHAR(128) NOT NULL COMMENT                                                    '厂商任务标识',
+    `status` VARCHAR(32) NOT NULL COMMENT                                                               '状态[queued:排队中, in_progress:生成中, completed:已完成, failed:失败]',
+    `create_time` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP COMMENT                                      '创建时间',
+    `update_time` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT          '更新时间',
+    `version` INT NOT NULL DEFAULT 0 COMMENT                                                            '记录版本',
+    `delete_flag` TINYINT NOT NULL DEFAULT 0 COMMENT                                                    '删除标识[0:未删除, 1:已删除]',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_organ_provider_task` (`organ_id`, `provider_task_id`, (IF(delete_flag = 0, 0, NULL)))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT=                             '视频生成任务';
 
 -- 本地/开发示例：先写 catalog，再写租户 organ_id=3 的 profile
 INSERT INTO `model_service_catalog` (`id`, `model_name`, `model_type`, `resource_type`, `provider`, `protocol`, `base_url`, `api_key`, `status`, `description`)

@@ -447,3 +447,28 @@ CREATE TABLE `scheduled_tasks` (
     INDEX `last_heartbeat_idx` (`last_heartbeat`),
     INDEX `priority_execution_time_idx` (`priority` DESC, `execution_time` ASC)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT=                             'db-scheduler 调度表';
+
+-- ---------------------------------------------
+-- 15. 异步媒体生成记录 (media_generation)
+-- ---------------------------------------------
+DROP TABLE IF EXISTS `media_generation`;
+
+CREATE TABLE `media_generation` (
+    `id` BIGINT NOT NULL COMMENT                                                                        '主键标识',
+    `organ_id` BIGINT NOT NULL COMMENT                                                                  '机构标识',
+    `user_id` BIGINT NOT NULL COMMENT                                                                   '用户标识',
+    `conversation_id` VARCHAR(64) NOT NULL COMMENT                                                      '所属会话',
+    `trace_id` VARCHAR(64) NOT NULL COMMENT                                                             '本轮追踪号',
+    `model` VARCHAR(128) DEFAULT NULL COMMENT                                                           '生成所用模型；未指定时为空',
+    `provider_task_id` VARCHAR(128) NOT NULL COMMENT                                                    '厂商任务 ID',
+    `status` VARCHAR(32) NOT NULL COMMENT                                                               '状态[GENERATING:生成中, READY:已完成, FAILED:失败]',
+    `file_id` BIGINT DEFAULT NULL COMMENT                                                               '完成后写入的文件库 ID',
+    `error_code` VARCHAR(64) DEFAULT NULL COMMENT                                                       '错误码',
+    `deadline` TIMESTAMP NOT NULL COMMENT                                                               '超时时间',
+    `create_time` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP COMMENT                                      '创建时间',
+    `update_time` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT          '更新时间',
+    `version` INT NOT NULL DEFAULT 0 COMMENT                                                            '记录版本',
+    `delete_flag` TINYINT NOT NULL DEFAULT 0 COMMENT                                                    '删除标识[0:未删除, 1:已删除]',
+    PRIMARY KEY (`id`),
+    INDEX `idx_status_deadline` (`status`, `deadline`, (IF(delete_flag = 0, 0, NULL)))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT=                             '异步媒体生成记录表';

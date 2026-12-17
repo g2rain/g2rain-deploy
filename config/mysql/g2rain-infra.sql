@@ -7553,3 +7553,66 @@ VALUES (7066, 'UI_MESSAGE', 'CHAT_SHELL', 'zh', 'CN', 'CS_CHAT_LIST_LOADING_MORE
        (7076, 'UI_MESSAGE', 'CHAT_SHELL', 'en', 'US', 'CS_CHAT_MSG_NO_EARLIER', 'No earlier messages', null, '2026-12-11 19:00:00', '2026-12-11 19:00:00'),
        (7077, 'UI_MESSAGE', 'CHAT_SHELL', 'ja', 'JP', 'CS_CHAT_MSG_NO_EARLIER', 'これより前のメッセージはありません', null, '2026-12-11 19:00:00', '2026-12-11 19:00:00');
 
+
+-- basis：租户存储不可用 / 仍被引用
+INSERT INTO `i18n_message` (`id`, `message_usage_code`, `tag`, `language_code`, `region_code`, `message_code`, `message_text`, `extend_field`, `create_time`, `update_time`)
+VALUES (7078, 'ERROR_CODE', NULL, 'zh', 'CN', 'basis.40090', '存储不可用：{0:storageId}', null, '2026-12-17 09:00:00', '2026-12-17 09:00:00'),
+       (7079, 'ERROR_CODE', NULL, 'en', 'US', 'basis.40090', 'Storage unavailable: {0:storageId}', null, '2026-12-17 09:00:00', '2026-12-17 09:00:00'),
+       (7080, 'ERROR_CODE', NULL, 'ja', 'JP', 'basis.40090', 'ストレージを利用できません：{0:storageId}', null, '2026-12-17 09:00:00', '2026-12-17 09:00:00'),
+       (7081, 'ERROR_CODE', NULL, 'zh', 'CN', 'basis.40091', '存储仍有文件引用，无法删除', null, '2026-12-17 09:00:00', '2026-12-17 09:00:00'),
+       (7082, 'ERROR_CODE', NULL, 'en', 'US', 'basis.40091', 'Storage is still referenced by files and cannot be deleted', null, '2026-12-17 09:00:00', '2026-12-17 09:00:00'),
+       (7083, 'ERROR_CODE', NULL, 'ja', 'JP', 'basis.40091', 'ストレージはファイルから参照されているため削除できません', null, '2026-12-17 09:00:00', '2026-12-17 09:00:00');
+
+-- basis：按地址导入拒绝 / 失败
+INSERT INTO `i18n_message` (`id`, `message_usage_code`, `tag`, `language_code`, `region_code`, `message_code`, `message_text`, `extend_field`, `create_time`, `update_time`)
+VALUES (7085, 'ERROR_CODE', NULL, 'zh', 'CN', 'basis.40092', '导入地址不被允许', null, '2026-12-17 10:00:00', '2026-12-17 10:00:00'),
+       (7086, 'ERROR_CODE', NULL, 'en', 'US', 'basis.40092', 'Import URL is not allowed', null, '2026-12-17 10:00:00', '2026-12-17 10:00:00'),
+       (7087, 'ERROR_CODE', NULL, 'ja', 'JP', 'basis.40092', 'インポートURLは許可されていません', null, '2026-12-17 10:00:00', '2026-12-17 10:00:00'),
+       (7088, 'ERROR_CODE', NULL, 'zh', 'CN', 'basis.40093', '按地址导入失败', null, '2026-12-17 10:00:00', '2026-12-17 10:00:00'),
+       (7089, 'ERROR_CODE', NULL, 'en', 'US', 'basis.40093', 'Failed to import from URL', null, '2026-12-17 10:00:00', '2026-12-17 10:00:00'),
+       (7090, 'ERROR_CODE', NULL, 'ja', 'JP', 'basis.40093', 'URLからのインポートに失敗しました', null, '2026-12-17 10:00:00', '2026-12-17 10:00:00');
+
+-- model-nexus：图片 / 视频生成协议不支持
+INSERT INTO `i18n_message` (`id`, `message_usage_code`, `tag`, `language_code`, `region_code`, `message_code`, `message_text`, `extend_field`, `create_time`, `update_time`)
+VALUES (7098, 'ERROR_CODE', NULL, 'zh', 'CN', 'model_nexus.40015', '协议 [{0:protocol}] 不支持图片生成', null, '2026-12-17 12:00:00', '2026-12-17 12:00:00'),
+       (7099, 'ERROR_CODE', NULL, 'en', 'US', 'model_nexus.40015', 'Protocol [{0:protocol}] does not support image generation', null, '2026-12-17 12:00:00', '2026-12-17 12:00:00'),
+       (7100, 'ERROR_CODE', NULL, 'ja', 'JP', 'model_nexus.40015', 'プロトコル [{0:protocol}] は画像生成に対応していません', null, '2026-12-17 12:00:00', '2026-12-17 12:00:00'),
+       (7101, 'ERROR_CODE', NULL, 'zh', 'CN', 'model_nexus.40016', '协议 [{0:protocol}] 不支持视频生成', null, '2026-12-17 12:00:00', '2026-12-17 12:00:00'),
+       (7102, 'ERROR_CODE', NULL, 'en', 'US', 'model_nexus.40016', 'Protocol [{0:protocol}] does not support video generation', null, '2026-12-17 12:00:00', '2026-12-17 12:00:00'),
+       (7103, 'ERROR_CODE', NULL, 'ja', 'JP', 'model_nexus.40016', 'プロトコル [{0:protocol}] は動画生成に対応していません', null, '2026-12-17 12:00:00', '2026-12-17 12:00:00');
+
+-- agent-runtime：附件无效 / 无看图模型 / 描述与看图提问
+INSERT INTO `i18n_message` (`id`, `message_usage_code`, `tag`, `language_code`, `region_code`, `message_code`, `message_text`, `extend_field`, `create_time`, `update_time`)
+VALUES (7105, 'ERROR_CODE', NULL, 'zh', 'CN', 'agent_runtime.40041', '附件无效', null, '2026-12-17 13:00:00', '2026-12-17 13:00:00'),
+       (7106, 'ERROR_CODE', NULL, 'en', 'US', 'agent_runtime.40041', 'The attachment is invalid', null, '2026-12-17 13:00:00', '2026-12-17 13:00:00'),
+       (7107, 'ERROR_CODE', NULL, 'ja', 'JP', 'agent_runtime.40041', '添付ファイルが無効です', null, '2026-12-17 13:00:00', '2026-12-17 13:00:00'),
+       (7108, 'ERROR_CODE', NULL, 'zh', 'CN', 'agent_runtime.40042', '当前没有可用的看图（看视频）模型', null, '2026-12-17 13:00:00', '2026-12-17 13:00:00'),
+       (7109, 'ERROR_CODE', NULL, 'en', 'US', 'agent_runtime.40042', 'No model is available to view images or videos', null, '2026-12-17 13:00:00', '2026-12-17 13:00:00'),
+       (7110, 'ERROR_CODE', NULL, 'ja', 'JP', 'agent_runtime.40042', '画像や動画を見られるモデルがありません', null, '2026-12-17 13:00:00', '2026-12-17 13:00:00'),
+       (7111, 'UI_MESSAGE', 'AGENT_RUNTIME', 'zh', 'CN', 'error.media_model_missing', '当前没有可用的看图（看视频）模型', null, '2026-12-17 13:00:00', '2026-12-17 13:00:00'),
+       (7112, 'UI_MESSAGE', 'AGENT_RUNTIME', 'en', 'US', 'error.media_model_missing', 'No model is available to view images or videos', null, '2026-12-17 13:00:00', '2026-12-17 13:00:00'),
+       (7113, 'UI_MESSAGE', 'AGENT_RUNTIME', 'ja', 'JP', 'error.media_model_missing', '画像や動画を見られるモデルがありません', null, '2026-12-17 13:00:00', '2026-12-17 13:00:00'),
+       (7115, 'UI_MESSAGE', 'AGENT_RUNTIME', 'zh', 'CN', 'model.media_describe', '描述附件', null, '2026-12-17 13:00:00', '2026-12-17 13:00:00'),
+       (7116, 'UI_MESSAGE', 'AGENT_RUNTIME', 'en', 'US', 'model.media_describe', 'Describe attachment', null, '2026-12-17 13:00:00', '2026-12-17 13:00:00'),
+       (7117, 'UI_MESSAGE', 'AGENT_RUNTIME', 'ja', 'JP', 'model.media_describe', '添付ファイルを説明', null, '2026-12-17 13:00:00', '2026-12-17 13:00:00'),
+       (7118, 'UI_MESSAGE', 'AGENT_RUNTIME', 'zh', 'CN', 'model.media_ask', '看图提问', null, '2026-12-17 13:00:00', '2026-12-17 13:00:00'),
+       (7119, 'UI_MESSAGE', 'AGENT_RUNTIME', 'en', 'US', 'model.media_ask', 'Ask about media', null, '2026-12-17 13:00:00', '2026-12-17 13:00:00'),
+       (7120, 'UI_MESSAGE', 'AGENT_RUNTIME', 'ja', 'JP', 'model.media_ask', '画像について質問', null, '2026-12-17 13:00:00', '2026-12-17 13:00:00');
+
+-- model-nexus：能力缺失 / 输入不支持
+INSERT INTO `i18n_message` (`id`, `message_usage_code`, `tag`, `language_code`, `region_code`, `message_code`, `message_text`, `extend_field`, `create_time`, `update_time`)
+VALUES (7091, 'ERROR_CODE', NULL, 'zh', 'CN', 'model_nexus.40013', '没有可用的支持 {0:capability} 的模型', null, '2026-12-17 11:00:00', '2026-12-17 11:00:00'),
+       (7092, 'ERROR_CODE', NULL, 'en', 'US', 'model_nexus.40013', 'No available model supporting {0:capability}', null, '2026-12-17 11:00:00', '2026-12-17 11:00:00'),
+       (7093, 'ERROR_CODE', NULL, 'ja', 'JP', 'model_nexus.40013', '{0:capability} に対応する利用可能なモデルがありません', null, '2026-12-17 11:00:00', '2026-12-17 11:00:00'),
+       (7095, 'ERROR_CODE', NULL, 'zh', 'CN', 'model_nexus.40014', '模型不支持该输入：{0:input}', null, '2026-12-17 11:00:00', '2026-12-17 11:00:00'),
+       (7096, 'ERROR_CODE', NULL, 'en', 'US', 'model_nexus.40014', 'The model does not support this input: {0:input}', null, '2026-12-17 11:00:00', '2026-12-17 11:00:00'),
+       (7097, 'ERROR_CODE', NULL, 'ja', 'JP', 'model_nexus.40014', 'モデルはこの入力に対応していません：{0:input}', null, '2026-12-17 11:00:00', '2026-12-17 11:00:00');
+
+-- agent-runtime：视频生成超时 / 失败
+INSERT INTO `i18n_message` (`id`, `message_usage_code`, `tag`, `language_code`, `region_code`, `message_code`, `message_text`, `extend_field`, `create_time`, `update_time`)
+VALUES (7121, 'ERROR_CODE', NULL, 'zh', 'CN', 'agent_runtime.40045', '视频生成超时', null, '2026-12-17 16:00:00', '2026-12-17 16:00:00'),
+       (7122, 'ERROR_CODE', NULL, 'en', 'US', 'agent_runtime.40045', 'Video generation timed out', null, '2026-12-17 16:00:00', '2026-12-17 16:00:00'),
+       (7123, 'ERROR_CODE', NULL, 'ja', 'JP', 'agent_runtime.40045', '動画生成がタイムアウトしました', null, '2026-12-17 16:00:00', '2026-12-17 16:00:00'),
+       (7125, 'ERROR_CODE', NULL, 'zh', 'CN', 'agent_runtime.40046', '视频生成失败', null, '2026-12-17 16:00:00', '2026-12-17 16:00:00'),
+       (7126, 'ERROR_CODE', NULL, 'en', 'US', 'agent_runtime.40046', 'Video generation failed', null, '2026-12-17 16:00:00', '2026-12-17 16:00:00'),
+       (7127, 'ERROR_CODE', NULL, 'ja', 'JP', 'agent_runtime.40046', '動画生成に失敗しました', null, '2026-12-17 16:00:00', '2026-12-17 16:00:00');
