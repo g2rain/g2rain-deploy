@@ -109,11 +109,11 @@ CREATE TABLE `video_task` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT=                             '视频生成任务';
 
 -- 本地/开发示例：先写 catalog，再写租户 organ_id=3 的 profile
-INSERT INTO `model_service_catalog` (`id`, `model_name`, `model_type`, `resource_type`, `provider`, `protocol`, `base_url`, `api_key`, `status`, `description`)
-VALUES (1, 'DeepSeek-V4-Flash-BW', 'LLM',    'MARKET', 'DeepSeek大语言模型', 'OPENAI', 'https://g2rain.com/api/model/v1', 'sk-xxx', 'ACTIVE', '千问大模型DeepSeek-V4-Flash'),
-       (2, 'Qwen3-8B-BW',          'LLM',    'MARKET', '千问大模型Qwen3-8B', 'OPENAI', 'https://g2rain.com/api/model/v1', 'sk-xxx', 'ACTIVE', '千问大模型Qwen3-8B'),
-       (3, 'Qwen3-Embedding-8B',   'VECTOR', 'CUSTOM', '千问向量模型',       'OPENAI', 'https://g2rain.com/api/model/v1', 'sk-xxx', 'ACTIVE', '千问自建向量模型'),
-       (5, 'bge-reranker-v2-m3',   'RERANK', 'CUSTOM', '千问重排序模型',      'OPENAI', 'https://g2rain.com/api/model/v1', 'sk-xxx', 'ACTIVE', '千问重排序模型');
+INSERT INTO `model_service_catalog` (`id`, `model_name`, `model_type`, `resource_type`, `provider`, `protocol`, `base_url`, `api_key`, `status`, `vision`, `video`, `tool_calling`, `reasoning`, `context_window`, `max_tokens`, `extra_body`, `description`)
+VALUES (1, 'DeepSeek-V4-Flash-BW', 'LLM',    'MARKET', 'DeepSeek大语言模型', 'OPENAI', 'https://g2rain.com/api/model/v1', 'sk-xxx', 'ACTIVE', 0, 0, 1, 0, 128000, 8192, NULL, '千问大模型DeepSeek-V4-Flash'),
+       (2, 'Qwen3-8B-BW',          'LLM',    'MARKET', '千问大模型Qwen3-8B', 'OPENAI', 'https://g2rain.com/api/model/v1', 'sk-xxx', 'ACTIVE', 0, 0, 1, 0, 32768, 8192, '{"chat_template_kwargs": {"enable_thinking": false}}', '千问大模型Qwen3-8B'),
+       (3, 'Qwen3-Embedding-8B',   'VECTOR', 'CUSTOM', '千问向量模型',       'OPENAI', 'https://g2rain.com/api/model/v1', 'sk-xxx', 'ACTIVE', NULL, NULL, NULL, NULL, NULL, NULL, NULL, '千问自建向量模型'),
+       (5, 'bge-reranker-v2-m3',   'RERANK', 'CUSTOM', '千问重排序模型',      'OPENAI', 'https://g2rain.com/api/model/v1', 'sk-xxx', 'ACTIVE', NULL, NULL, NULL, NULL, NULL, NULL, NULL, '千问重排序模型');
 
 INSERT INTO `model_service_profile` (`id`, `organ_id`, `catalog_id`, `model_type`, `display_name`, `selectable`, `default_flag`, `max_tokens`, `status`, `description`)
 VALUES (6, 3, 1, 'LLM',    'DeepSeek-V4-Flash',  1, 1, 8192, 'ACTIVE', '千问大模型DeepSeek-V4-Flash'),

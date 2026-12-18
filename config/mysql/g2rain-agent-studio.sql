@@ -276,3 +276,78 @@ WHERE (s.delete_flag = 0 OR s.delete_flag IS NULL)
       WHERE r.skill_id = s.id
         AND (r.delete_flag = 0 OR r.delete_flag IS NULL)
   );
+
+
+-- =============================================
+-- 通用助手：多媒体理解与生成（能力工具 builtin_media_* 对所有节点可见，契约 tools 留空）
+-- =============================================
+
+-- 数字员工
+INSERT INTO `agent_profile`
+(`id`, `organ_id`, `agent_code`, `agent_name`, `resource_type`, `identity_desc`, `mission_desc`, `boundary_desc`, `style_desc`, `principle_desc`, `status`, `description`, `version`, `delete_flag`)
+VALUES
+(72, 3, 'general_assistant', '通用助手', 'PLATFORM', '你是通用助手，负责看懂用户提供的图片和视频，并按用户的文字描述生成图片或视频。', '负责多媒体内容的理解与生成。适用于用户询问图片或视频里有什么、上面写了什么，或要求生成图片、生成视频时。不负责任何业务系统的查询与办理。', '- 只处理多媒体的理解与生成，不查询、不修改任何业务系统的数据。
+- 只依据画面和可见文字回答，不推测画面以外的事实。
+- 不生成违法、侵权或冒充真实人物与机构的内容。
+- 生成结果先进入工作区，用于业务前需要转存。', '- 简洁、客观，先给结论，再补必要细节。
+- 描述画面按主体、细节、可见文字的顺序。', '- 只做用户本轮要求的理解或生成。
+- 看图、看视频只用本会话中出现过的文件。
+- 生成前描述过于笼统时，最多追问一次关键要素；用户没给的要素按常见默认处理。', 'ACTIVE', '理解图片与视频，按描述生成图片与视频', 0, 0);
+
+-- 技能
+INSERT INTO `skill_profile`
+(`id`, `organ_id`, `agent_id`, `skill_key`, `skill_name`, `resource_type`, `semantic_desc`, `skill_manual`, `skill_contract`, `status`, `description`, `version`, `delete_flag`)
+VALUES
+(73, 3, 72, 'media.understand', '媒体理解', 'PLATFORM', '负责理解本会话中的图片和视频。适用于用户询问图片或视频里有什么、上面写了什么，或基于画面内容提问时。不负责生成图片或视频（由「媒体生成」负责）。', '## 目标
+回答用户关于本会话中图片或视频内容的提问。
+
+## 业务规则
+- 用户本轮上传的附件已附有画面描述；描述足以回答时直接作答，不重复调用工具。
+- 描述不足以回答具体问题时，调用 builtin_media_ask，传入文件 ID 和要看的内容。
+- 只依据画面和可见文字作答；画面中没有或看不清的内容如实说明，不推测。
+- 文件不属于本会话时，请用户重新上传。
+
+## 前置与产出
+- 产出：针对提问的文字回答。', '{"version": "1.0", "source": {"type": "CONTRACT"}, "mode": "REACT", "tools": {}}', 'ACTIVE', NULL, 0, 0),
+(74, 3, 72, 'media.generate', '媒体生成', 'PLATFORM', '负责按文字描述生成图片或视频。适用于用户要求画一张图、生成图片或生成一段视频时。不负责理解已有的图片或视频（由「媒体理解」负责）。', '## 目标
+按用户本轮的描述生成图片或视频。
+
+## 业务规则
+- 生成图片调用 builtin_media_image，生成视频调用 builtin_media_video。
+- 提示词保留用户描述的原意，可补充画面细节使其清晰，不改变用户要求的主体和风格。
+- 描述过于笼统、无法确定主体时，只追问一次；用户给出的要素原样使用。
+- 视频生成是异步任务，提交后告知用户完成后会出现在对话附件中，不等待、不反复查询。
+- 生成结果在工作区；用户要用于业务时，提醒需要先转存。
+
+## 前置与产出
+- 产出：生成的图片，或已提交的视频任务。', '{"version": "1.0", "source": {"type": "CONTRACT"}, "mode": "REACT", "tools": {}}', 'ACTIVE', NULL, 0, 0);
+
+-- 智能体会话绑定
+INSERT INTO `agent_session_binding`
+(`id`, `organ_id`, `agent_id`, `session_type`, `version`, `delete_flag`)
+VALUES
+(75, 3, 72, 'ANONYMOUS', 0, 0),
+(76, 3, 72, 'USER', 0, 0),
+(77, 3, 72, 'MEMBER', 0, 0);
+
+-- 通用助手技能初版发布修订（revision_no = 1）
+INSERT INTO `skill_revision`
+(`id`, `organ_id`, `skill_id`, `revision_no`, `skill_name`, `semantic_desc`, `skill_manual`, `skill_contract`,
+ `status`, `origin`, `base_revision_no`, `note`, `version`, `delete_flag`)
+SELECT
+    100000 + s.id,
+    s.organ_id,
+    s.id,
+    1,
+    s.skill_name,
+    s.semantic_desc,
+    s.skill_manual,
+    s.skill_contract,
+    'PUBLISHED',
+    'MANUAL',
+    NULL,
+    NULL,
+    0,
+    0
+FROM skill_profile s
+WHERE s.id IN (73, 74);

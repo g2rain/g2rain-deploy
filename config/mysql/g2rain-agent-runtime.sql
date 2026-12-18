@@ -353,16 +353,6 @@ CREATE TABLE `tool_block_record` (
     INDEX `idx_create_time` (`create_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT=                             '工具调用拦截记录表';
 
-ALTER TABLE `task_graph_node`
-    ADD COLUMN `result_tables` JSON DEFAULT NULL COMMENT '节点结论引用的表格数据（证据 id + 路径 + 标题）' AFTER `result`;
-
-ALTER TABLE `chat_conversation`
-    ADD COLUMN `summary` TEXT DEFAULT NULL COMMENT '会话滚动摘要：覆盖到摘要边界为止的对话' AFTER `session_shared`,
-    ADD COLUMN `summary_until_ms` BIGINT DEFAULT NULL COMMENT '摘要边界：覆盖到的最后一条消息的 created_at_ms' AFTER `summary`,
-    ADD COLUMN `summary_until_message_id` VARCHAR(64) DEFAULT NULL COMMENT '摘要边界：覆盖到的最后一条消息的 message_id' AFTER `summary_until_ms`;
-
-ALTER TABLE `chat_message` ADD FULLTEXT INDEX `ft_content` (`content`) WITH PARSER ngram;
-
 -- ---------------------------------------------
 -- 12. 定时任务 (schedule_task)
 -- ---------------------------------------------
@@ -430,18 +420,18 @@ CREATE TABLE `schedule_run` (
 DROP TABLE IF EXISTS `scheduled_tasks`;
 
 CREATE TABLE `scheduled_tasks` (
-    `task_name` VARCHAR(100) NOT NULL COMMENT '任务类型名',
-    `task_instance` VARCHAR(100) NOT NULL COMMENT '任务实例标识（对应 schedule_task.id）',
-    `task_data` BLOB COMMENT '任务数据（序列化）',
-    `execution_time` DATETIME(6) NOT NULL COMMENT '下次执行时间',
-    `picked` BOOLEAN NOT NULL COMMENT '是否已被节点领取',
-    `picked_by` VARCHAR(50) COMMENT '领取节点',
-    `last_success` DATETIME(6) NULL COMMENT '最近成功时间',
-    `last_failure` DATETIME(6) NULL COMMENT '最近失败时间',
-    `consecutive_failures` INT COMMENT '连续失败次数',
-    `last_heartbeat` DATETIME(6) NULL COMMENT '执行中心跳时间',
-    `version` BIGINT NOT NULL COMMENT '乐观锁版本',
-    `priority` SMALLINT COMMENT '优先级',
+    `task_name` VARCHAR(100) NOT NULL COMMENT                                                           '任务类型名',
+    `task_instance` VARCHAR(100) NOT NULL COMMENT                                                       '任务实例标识（对应 schedule_task.id）',
+    `task_data` BLOB COMMENT                                                                            '任务数据（序列化）',
+    `execution_time` DATETIME(6) NOT NULL COMMENT                                                      '下次执行时间',
+    `picked` BOOLEAN NOT NULL COMMENT                                                                   '是否已被节点领取',
+    `picked_by` VARCHAR(50) COMMENT                                                                     '领取节点',
+    `last_success` DATETIME(6) NULL COMMENT                                                            '最近成功时间',
+    `last_failure` DATETIME(6) NULL COMMENT                                                            '最近失败时间',
+    `consecutive_failures` INT COMMENT                                                                  '连续失败次数',
+    `last_heartbeat` DATETIME(6) NULL COMMENT                                                          '执行中心跳时间',
+    `version` BIGINT NOT NULL COMMENT                                                                   '乐观锁版本',
+    `priority` SMALLINT COMMENT                                                                         '优先级',
     PRIMARY KEY (`task_name`, `task_instance`),
     INDEX `execution_time_idx` (`execution_time`),
     INDEX `last_heartbeat_idx` (`last_heartbeat`),

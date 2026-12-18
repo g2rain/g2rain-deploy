@@ -7572,6 +7572,15 @@ VALUES (7085, 'ERROR_CODE', NULL, 'zh', 'CN', 'basis.40092', '导入地址不被
        (7089, 'ERROR_CODE', NULL, 'en', 'US', 'basis.40093', 'Failed to import from URL', null, '2026-12-17 10:00:00', '2026-12-17 10:00:00'),
        (7090, 'ERROR_CODE', NULL, 'ja', 'JP', 'basis.40093', 'URLからのインポートに失敗しました', null, '2026-12-17 10:00:00', '2026-12-17 10:00:00');
 
+-- model-nexus：能力缺失 / 输入不支持
+INSERT INTO `i18n_message` (`id`, `message_usage_code`, `tag`, `language_code`, `region_code`, `message_code`, `message_text`, `extend_field`, `create_time`, `update_time`)
+VALUES (7091, 'ERROR_CODE', NULL, 'zh', 'CN', 'model_nexus.40013', '没有可用的支持 {0:capability} 的模型', null, '2026-12-17 11:00:00', '2026-12-17 11:00:00'),
+       (7092, 'ERROR_CODE', NULL, 'en', 'US', 'model_nexus.40013', 'No available model supporting {0:capability}', null, '2026-12-17 11:00:00', '2026-12-17 11:00:00'),
+       (7093, 'ERROR_CODE', NULL, 'ja', 'JP', 'model_nexus.40013', '{0:capability} に対応する利用可能なモデルがありません', null, '2026-12-17 11:00:00', '2026-12-17 11:00:00'),
+       (7095, 'ERROR_CODE', NULL, 'zh', 'CN', 'model_nexus.40014', '模型不支持该输入：{0:input}', null, '2026-12-17 11:00:00', '2026-12-17 11:00:00'),
+       (7096, 'ERROR_CODE', NULL, 'en', 'US', 'model_nexus.40014', 'The model does not support this input: {0:input}', null, '2026-12-17 11:00:00', '2026-12-17 11:00:00'),
+       (7097, 'ERROR_CODE', NULL, 'ja', 'JP', 'model_nexus.40014', 'モデルはこの入力に対応していません：{0:input}', null, '2026-12-17 11:00:00', '2026-12-17 11:00:00');
+
 -- model-nexus：图片 / 视频生成协议不支持
 INSERT INTO `i18n_message` (`id`, `message_usage_code`, `tag`, `language_code`, `region_code`, `message_code`, `message_text`, `extend_field`, `create_time`, `update_time`)
 VALUES (7098, 'ERROR_CODE', NULL, 'zh', 'CN', 'model_nexus.40015', '协议 [{0:protocol}] 不支持图片生成', null, '2026-12-17 12:00:00', '2026-12-17 12:00:00'),
@@ -7598,15 +7607,6 @@ VALUES (7105, 'ERROR_CODE', NULL, 'zh', 'CN', 'agent_runtime.40041', '附件无�
        (7118, 'UI_MESSAGE', 'AGENT_RUNTIME', 'zh', 'CN', 'model.media_ask', '看图提问', null, '2026-12-17 13:00:00', '2026-12-17 13:00:00'),
        (7119, 'UI_MESSAGE', 'AGENT_RUNTIME', 'en', 'US', 'model.media_ask', 'Ask about media', null, '2026-12-17 13:00:00', '2026-12-17 13:00:00'),
        (7120, 'UI_MESSAGE', 'AGENT_RUNTIME', 'ja', 'JP', 'model.media_ask', '画像について質問', null, '2026-12-17 13:00:00', '2026-12-17 13:00:00');
-
--- model-nexus：能力缺失 / 输入不支持
-INSERT INTO `i18n_message` (`id`, `message_usage_code`, `tag`, `language_code`, `region_code`, `message_code`, `message_text`, `extend_field`, `create_time`, `update_time`)
-VALUES (7091, 'ERROR_CODE', NULL, 'zh', 'CN', 'model_nexus.40013', '没有可用的支持 {0:capability} 的模型', null, '2026-12-17 11:00:00', '2026-12-17 11:00:00'),
-       (7092, 'ERROR_CODE', NULL, 'en', 'US', 'model_nexus.40013', 'No available model supporting {0:capability}', null, '2026-12-17 11:00:00', '2026-12-17 11:00:00'),
-       (7093, 'ERROR_CODE', NULL, 'ja', 'JP', 'model_nexus.40013', '{0:capability} に対応する利用可能なモデルがありません', null, '2026-12-17 11:00:00', '2026-12-17 11:00:00'),
-       (7095, 'ERROR_CODE', NULL, 'zh', 'CN', 'model_nexus.40014', '模型不支持该输入：{0:input}', null, '2026-12-17 11:00:00', '2026-12-17 11:00:00'),
-       (7096, 'ERROR_CODE', NULL, 'en', 'US', 'model_nexus.40014', 'The model does not support this input: {0:input}', null, '2026-12-17 11:00:00', '2026-12-17 11:00:00'),
-       (7097, 'ERROR_CODE', NULL, 'ja', 'JP', 'model_nexus.40014', 'モデルはこの入力に対応していません：{0:input}', null, '2026-12-17 11:00:00', '2026-12-17 11:00:00');
 
 -- agent-runtime：视频生成超时 / 失败
 INSERT INTO `i18n_message` (`id`, `message_usage_code`, `tag`, `language_code`, `region_code`, `message_code`, `message_text`, `extend_field`, `create_time`, `update_time`)
