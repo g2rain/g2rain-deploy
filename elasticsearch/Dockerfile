@@ -5,4 +5,7 @@ FROM docker.elastic.co/elasticsearch/elasticsearch:${ELASTICSEARCH_VERSION}
 
 USER root
 RUN elasticsearch-plugin install --batch analysis-smartcn
+COPY start-knowledge-es.sh /usr/local/bin/start-knowledge-es.sh
 USER elasticsearch
+ENTRYPOINT ["/bin/tini", "--", "/bin/bash", "/usr/local/bin/start-knowledge-es.sh"]
+CMD ["eswrapper"]

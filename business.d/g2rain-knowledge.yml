@@ -127,10 +127,12 @@ services:
           memory: 256M
 
   # RQ-009：默认使用含 analysis-smartcn 的派生镜像。全新部署可仅启 ES；存量迁移期可与 Milvus 并行。
-  # 构建：docker build -t g2rain/elasticsearch-smartcn:8.19.26 -f elasticsearch/Dockerfile elasticsearch/
+  # 使用 Compose up --build 可在启动前构建镜像。
   # Elasticsearch 为单节点联调基线；生产集群、TLS 和容量规划由 g2rain-bootstrap 负责。
   elasticsearch:
     image: ${ELASTICSEARCH_IMAGE:-g2rain/elasticsearch-smartcn:8.19.26}
+    build:
+      context: ./elasticsearch
     container_name: g2rain-elasticsearch
     restart: unless-stopped
     environment:
@@ -140,16 +142,24 @@ services:
       - xpack.security.http.ssl.enabled=false
       - ELASTIC_PASSWORD=${ELASTICSEARCH_PASSWORD:?set ELASTICSEARCH_PASSWORD}
       - ES_JAVA_OPTS=-Xms${ELASTICSEARCH_HEAP:-1g} -Xmx${ELASTICSEARCH_HEAP:-1g}
+      - ELASTICSEARCH_KNOWLEDGE_USERNAME=${ELASTICSEARCH_KNOWLEDGE_USERNAME:-knowledge_service}
+      - ELASTICSEARCH_KNOWLEDGE_PASSWORD=${ELASTICSEARCH_KNOWLEDGE_PASSWORD:?set ELASTICSEARCH_KNOWLEDGE_PASSWORD}
+      - KNOWLEDGE_ES_INDEX_VERSION=${KNOWLEDGE_ES_INDEX_VERSION:-v1}
+      - KNOWLEDGE_ES_READ_ALIAS=${KNOWLEDGE_ES_READ_ALIAS:-g2rain_knowledge_chunks_read}
+      - KNOWLEDGE_ES_WRITE_ALIAS=${KNOWLEDGE_ES_WRITE_ALIAS:-g2rain_knowledge_chunks_write}
+      - KNOWLEDGE_ES_ANALYZER=${KNOWLEDGE_ES_ANALYZER:-smartcn}
+      - KNOWLEDGE_ES_REQUIRE_SMARTCN=${KNOWLEDGE_ES_REQUIRE_SMARTCN:-true}
     volumes:
       - ./data/elasticsearch:/usr/share/elasticsearch/data
       - ./data/elasticsearch-snapshots:/usr/share/elasticsearch/snapshots
       - ./config/elasticsearch/elasticsearch.yml:/usr/share/elasticsearch/config/elasticsearch.yml:ro
+      - ./config/elasticsearch:/bootstrap:ro
     ulimits:
       nofile:
         soft: 65535
         hard: 65535
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS -u elastic:$$ELASTIC_PASSWORD http://127.0.0.1:9200/_cluster/health?wait_for_status=yellow\\&timeout=5s >/dev/null && curl -fsS -u elastic:$$ELASTIC_PASSWORD http://127.0.0.1:9200/_nodes/plugins | grep -q analysis-smartcn"]
+      test: ["CMD-SHELL", "test -f /tmp/g2rain-knowledge-es-ready && curl -fsS -u \"elastic:$$ELASTIC_PASSWORD\" 'http://127.0.0.1:9200/_cluster/health?wait_for_status=yellow&timeout=5s' >/dev/null"]
       interval: 20s
       timeout: 10s
       retries: 15
@@ -162,32 +172,6 @@ services:
           memory: 2G
         reservations:
           memory: 512M
-
-  # 只执行安全的幂等初始化：创建物理索引、读写别名和业务最小权限账号；绝不删除或重建既有索引。
-  # 默认 analyzer=smartcn；插件缺失时初始化必须失败（可观测）。
-  elasticsearch-init:
-    image: ${ELASTICSEARCH_IMAGE:-g2rain/elasticsearch-smartcn:8.19.26}
-    container_name: g2rain-elasticsearch-init
-    restart: "no"
-    entrypoint: ["/bin/sh", "/bootstrap/init-knowledge-index.sh"]
-    environment:
-      - ELASTICSEARCH_URL=http://elasticsearch:9200
-      - ELASTICSEARCH_BOOTSTRAP_USERNAME=elastic
-      - ELASTICSEARCH_PASSWORD=${ELASTICSEARCH_PASSWORD:?set ELASTICSEARCH_PASSWORD}
-      - ELASTICSEARCH_KNOWLEDGE_USERNAME=${ELASTICSEARCH_KNOWLEDGE_USERNAME:-knowledge_service}
-      - ELASTICSEARCH_KNOWLEDGE_PASSWORD=${ELASTICSEARCH_KNOWLEDGE_PASSWORD:?set ELASTICSEARCH_KNOWLEDGE_PASSWORD}
-      - KNOWLEDGE_ES_INDEX_VERSION=${KNOWLEDGE_ES_INDEX_VERSION:-v1}
-      - KNOWLEDGE_ES_READ_ALIAS=${KNOWLEDGE_ES_READ_ALIAS:-g2rain_knowledge_chunks_read}
-      - KNOWLEDGE_ES_WRITE_ALIAS=${KNOWLEDGE_ES_WRITE_ALIAS:-g2rain_knowledge_chunks_write}
-      - KNOWLEDGE_ES_ANALYZER=${KNOWLEDGE_ES_ANALYZER:-smartcn}
-      - KNOWLEDGE_ES_REQUIRE_SMARTCN=${KNOWLEDGE_ES_REQUIRE_SMARTCN:-true}
-    volumes:
-      - ./config/elasticsearch:/bootstrap:ro
-    depends_on:
-      elasticsearch:
-        condition: service_healthy
-    networks:
-      - g2rain-network
 
   # 知识库领域服务（JDK 25）；profile 使用 nacos（与 dev 互斥）。
   g2rain-knowledge:
@@ -238,8 +222,8 @@ services:
         condition: service_healthy
       milvus:
         condition: service_healthy
-      elasticsearch-init:
-        condition: service_completed_successfully
+      elasticsearch:
+        condition: service_healthy
       docling-serve:
         condition: service_started
     healthcheck:

@@ -22,11 +22,11 @@ case "$analyzer" in ''|*[!a-zA-Z0-9_-]*) echo "Invalid Elasticsearch analyzer" >
 case "$knowledge_password" in *\\*|*\"*) echo "Elasticsearch knowledge password contains unsupported JSON characters" >&2; exit 2 ;; esac
 
 request() {
-  curl --silent --show-error --fail --user "$admin_user:$admin_password" "$@"
+  curl --silent --show-error --fail --max-time 30 --user "$admin_user:$admin_password" "$@"
 }
 
 attempt=1
-while ! request "$es_url/_cluster/health?wait_for_status=yellow&timeout=5s" >/dev/null; do
+while ! request --max-time 8 "$es_url/_cluster/health?wait_for_status=yellow&timeout=5s" >/dev/null; do
   if [ "$attempt" -ge 30 ]; then
     echo "Elasticsearch did not become ready in time" >&2
     exit 1
