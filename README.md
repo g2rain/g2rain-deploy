@@ -10,7 +10,7 @@
 
 > 下一代AI软件开发范式，AI原生Agent平台，开源的企业级SaaS底座。
 
-G2rain 平台标准化部署与环境编排仓库，负责基础设施、后端服务、前端应用和业务扩展的初始化、启动、停止、源码镜像构建与持续更新。
+G2rain 平台面向开发和联调阶段的、基于代码发布的发版工具。它负责按源码构建并编排基础设施、后端服务、前端应用和业务扩展，支持初始化、启动、停止与持续更新。
 
 [工程文档](docs/index.md) · [官网](https://www.g2rain.com) · [Issues](https://github.com/g2rain/g2rain/issues) · [Discussions](https://github.com/g2rain/g2rain/discussions)
 
@@ -34,9 +34,9 @@ G2rain 平台标准化部署与环境编排仓库，负责基础设施、后端�
 
 ## 项目简介
 
-本仓库位于 G2rain 平台交付与运维层，以 Bash 和 Docker Compose 组装 MySQL、Redis、Nacos、Kafka、Nginx、平台后端、微前端主应用及子应用。它同时维护 Compose V1/V2 两套主编排，并允许通过独立片段扩展业务服务和源码构建映射。
+本仓库服务于 G2rain 的开发和跨模块联调阶段，以 Bash 和 Docker Compose 组装 MySQL、Redis、Nacos、Kafka、Nginx、平台后端、微前端主应用及子应用。它从受控源码仓库拉取代码、执行构建并更新镜像，同时维护 Compose V1/V2 两套主编排，允许通过独立片段扩展业务服务和源码构建映射。
 
-本仓库不实现各服务的业务逻辑，也不替代生产级 Secret 管理、备份恢复、集群调度与高可用方案。
+本仓库不实现各服务的业务逻辑，也不是生产部署或生产运维工具；生产环境应使用 `g2rain-bootstrap` 生成部署方案，并配套生产级 Secret 管理、备份恢复、集群调度与高可用方案。
 
 ## 功能概览
 
@@ -48,7 +48,7 @@ G2rain 平台标准化部署与环境编排仓库，负责基础设施、后端�
 | 双 Compose 栈 | 支持 `docker-compose` + `docker-compose.yml`，以及 `docker compose` + `compose-v2/compose.yaml`。 |
 | 业务扩展 | `business.d/*.yml` 在主 Compose 后合并，可增加 CMS 或其他业务模块。 |
 | 服务映射扩展 | `service_config.d/*.conf` 可追加或按 Compose 服务名覆盖 `services.conf` 中的源码构建映射。 |
-| 交付配置 | `config/` 管理 MySQL 初始化、Redis、Nacos、Nginx、SSL 和前端应用密钥材料。 |
+| 联调配置 | `config/` 管理 MySQL 初始化、Redis、Nacos、Nginx、SSL 和前端应用密钥材料。 |
 
 ## 部署拓扑
 
@@ -69,7 +69,7 @@ G2rain 平台标准化部署与环境编排仓库，负责基础设施、后端�
 
 ```mermaid
 flowchart TD
-  O[运维人员] --> I[init-once.sh]
+  O[开发或联调人员] --> I[init-once.sh]
   I --> E[环境、证书、源码与镜像]
   E --> S[start.sh]
   S --> C[主 Compose]
@@ -274,12 +274,12 @@ SSL 证书仍用 `./start.sh --generate-ssl <IP>` 或 `init-once.sh --ssl-ip <IP
 
 - 维护平台部署拓扑、环境装配和服务生命周期脚本
 - 维护源码构建映射、Compose V1/V2 兼容及业务片段扩展机制
-- 提供本地、演示或私有化环境的标准部署入口
+- 提供开发、测试和跨模块联调环境的代码发布入口
 
 本仓库不负责：
 
 - 各后端服务或前端应用的内部业务实现
-- 生产 Secret 托管、证书权威、数据库迁移平台和灾难恢复系统
+- 生产部署方案、生产 Secret 托管、证书权威、数据库迁移平台和灾难恢复系统
 - Kubernetes 等集群调度、高可用架构和多节点自动容灾
 - 在未经验证的环境中保证脚本执行结果或数据可恢复性
 

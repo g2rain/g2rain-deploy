@@ -1,0 +1,47 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0,
+    "analysis": {
+      "analyzer": {
+        "knowledge_text": { "type": "__ANALYZER__" }
+      }
+    }
+  },
+  "mappings": {
+    "dynamic": "strict",
+    "properties": {
+      "organ_id": { "type": "keyword" },
+      "knowledge_id": { "type": "keyword" },
+      "revision_id": { "type": "keyword" },
+      "chunk_id": { "type": "keyword" },
+      "domain_id": { "type": "keyword" },
+      "visibility": { "type": "keyword" },
+      "source_type": { "type": "keyword" },
+      "embedding_profile": { "type": "keyword" },
+      "searchable": { "type": "boolean" },
+      "title": { "type": "text", "analyzer": "knowledge_text" },
+      "title_path": { "type": "text", "analyzer": "knowledge_text" },
+      "content": { "type": "text", "analyzer": "knowledge_text" },
+      "exact_terms": { "type": "keyword" },
+      "content_vector": {
+        "type": "dense_vector",
+        "dims": 4096,
+        "index": true,
+        "similarity": "cosine"
+      },
+      "page_start": { "type": "integer" },
+      "page_end": { "type": "integer" },
+      "content_sha256": { "type": "keyword" },
+      "projection_version": { "type": "long" },
+      "binding_generation": { "type": "long" },
+      "ontology_code": { "type": "keyword" },
+      "ontology_version": { "type": "keyword" },
+      "annotation_generation": { "type": "long" },
+      "concept_codes": { "type": "keyword" },
+      "action_codes": { "type": "keyword" },
+      "entity_codes": { "type": "keyword" },
+      "annotation_status": { "type": "keyword" }
+    }
+  }
+}

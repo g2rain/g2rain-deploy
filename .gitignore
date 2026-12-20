@@ -45,11 +45,13 @@ config/*
 !config/nginx/
 !config/redis/
 !config/milvus/
+!config/elasticsearch/
 !config/mysql/**
 !config/nacos/**
 !config/nginx/**
 !config/redis/**
 !config/milvus/**
+!config/elasticsearch/**
 !config/generate_key.sh
 !config/generate-ssl.sh
 !config/compose-cli.env.example

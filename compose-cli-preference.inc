@@ -19,7 +19,32 @@ g2rain_normalize_compose_v2_flag() {
 }
 
 # g2rain_resolve_use_compose_v2 <deploy_root> [override]
-# override: 空 | v2 | v1
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 g2rain_resolve_use_compose_v2() {
   local root="${1:?}"
   local o="${2:-}"

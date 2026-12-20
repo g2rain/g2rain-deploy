@@ -1,6 +1,6 @@
 # g2rain-deploy 工程文档
 
-本仓库是 G2rain 的交付与运维编排入口，用 Shell 和 Docker Compose 组织基础设施、平台后端、前端应用及可选业务模块。
+本仓库是 G2rain 面向开发和联调阶段的代码发布入口。它用 Shell 和 Docker Compose 从受控源码构建并组织基础设施、平台后端、前端应用及可选业务模块；不承担生产部署与生产运维职责，生产部署请使用 `g2rain-bootstrap`。
 
 ## 导航
 
@@ -15,6 +15,7 @@
 - [首次安装](operations/installation.md)
 - [启动、停止与更新](operations/lifecycle.md)
 - [备份与回滚](operations/backup-and-rollback.md)
+- [Elasticsearch 混合检索迁移](operations/elasticsearch-hybrid-retrieval.md)
 - [安全、密钥与数据](security/secrets-and-data.md)
 - [本地开发](development/local-development.md)
 - [Shell 与 Compose 约定](development/conventions.md)
