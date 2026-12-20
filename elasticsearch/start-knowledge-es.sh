@@ -1,6 +1,17 @@
 #!/bin/bash
 set -eu
 
+if [[ $EUID == 0 ]]; then
+  if [[ ${1:-} == eswrapper ]]; then
+    # Docker 首次创建绑定挂载目录时可能使用 root 属主。只调整目录本身，保留已有文件。
+    for dir in /usr/share/elasticsearch/data /usr/share/elasticsearch/snapshots; do
+      chown elasticsearch:0 "$dir"
+      chmod u+rwx "$dir"
+    done
+  fi
+  exec setpriv --reuid=elasticsearch --regid=0 --clear-groups /bin/bash "$0" "$@"
+fi
+
 if [[ ${1:-} != eswrapper ]]; then
   exec /usr/local/bin/docker-entrypoint.sh "$@"
 fi

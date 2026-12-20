@@ -21,7 +21,7 @@ docker build -t g2rain/elasticsearch-smartcn:8.19.26 -f elasticsearch/Dockerfile
 
 1. `.env` 设置 `ELASTICSEARCH_PASSWORD`、`ELASTICSEARCH_KNOWLEDGE_PASSWORD`；宿主机 `vm.max_map_count≥262144`；为 ES 数据、快照与 2G 内存上限预留空间。
 2. 已构建上述派生镜像，且 `ELASTICSEARCH_IMAGE` 指向它（见 `env.example`）。
-3. 启动后确认 `elasticsearch` 为 healthy。容器入口完成插件检查、索引、别名和账号初始化后才会通过健康检查。
+3. 容器入口先准备数据和快照挂载目录的权限，再降权为 Elasticsearch 用户。启动后确认 `elasticsearch` 为 healthy，表示插件检查、索引、别名和账号初始化已完成。
 4. 插件缺失时：节点健康检查失败，或 init 在建索引前失败并可观测——**禁止**在无插件时创建依赖 smartcn 的索引。
 5. 后端完成投影接入前保持 `KNOWLEDGE_ELASTICSEARCH_ENABLED=false`。
 
