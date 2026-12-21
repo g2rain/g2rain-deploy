@@ -2979,3 +2979,20 @@ VALUES
     (2728, 58, 2650, 'API_ENDPOINT', NULL, '2026-12-18 18:45:00', '2026-12-18 18:45:00'),
     (2729, 61, 2668, 'API_ENDPOINT', NULL, '2026-12-18 18:45:00', '2026-12-18 18:45:00'),
     (2730, 60, 297, 'API_ENDPOINT', NULL, '2026-12-18 18:45:00', '2026-12-18 18:45:00');
+
+-- MCP 协议端点：客户端通过 apiKey 访问（tools/list 与 tools/call 共用）
+INSERT INTO `resource_api` (`id`, `service_code`, `api_tags`, `name`, `method`, `path`, `description`, `openapi_document`, `document_digest`, `create_time`, `update_time`)
+VALUES
+    (2731, 'G2RAIN_MCP', 'MCP 协议', 'MCP 工具访问', 'POST', '/mcp', 'MCP Streamable HTTP 端点，承载 tools/list 与 tools/call', NULL, NULL, '2026-12-21 08:50:00', '2026-12-21 08:50:00');
+
+INSERT INTO `control_unit_resource_relation` (`id`, `control_unit_id`, `resource_id`, `resource_type`, `status`, `create_time`, `update_time`)
+VALUES
+    (2732, 60, 2731, 'API_ENDPOINT', NULL, '2026-12-21 08:50:00', '2026-12-21 08:50:00'),
+    (2733, 61, 2731, 'API_ENDPOINT', NULL, '2026-12-21 08:50:00', '2026-12-21 08:50:00');
+
+-- 智能体网页访客：关联智能体会话页面与页面元素（定时任务仅显示）
+INSERT INTO `control_unit_resource_relation` (`id`, `control_unit_id`, `resource_id`, `resource_type`, `status`, `create_time`, `update_time`)
+VALUES
+    (2735, 61, 930, 'PAGE', NULL, '2026-12-21 11:30:00', '2026-12-21 11:30:00'),
+    (2736, 61, 2590, 'PAGE_ELEMENT', 'VISIBLE', '2026-12-21 11:30:00', '2026-12-21 11:30:00'),
+    (2737, 61, 2591, 'PAGE_ELEMENT', 'ENABLED', '2026-12-21 11:30:00', '2026-12-21 11:30:00');
