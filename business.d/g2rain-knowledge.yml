@@ -38,13 +38,12 @@ services:
           memory: 128M
 
   # 文档解析：默认 CPU 镜像（无 GPU 测试栈）；宿主机端口 DOCLING_PORT（5001），栈内用 docling-serve:5001。
-  # 预热加载模型时 512M 易 OOM，故 limit 保持 2G；reservation 只是软预留，空闲不占满 1G。
+  # HybridChunker+PDF 峰值高，limit 3G；reservation 只是软预留。
   # 派生镜像把 opencv-python 换成同版本 headless，避免旧内核加载 Qt 失败。
   # build.context 相对 Compose 项目目录（部署根目录）。更新前先 build；.env 中 DOCLING_IMAGE 勿写死官方 ghcr 标签。
-  # HybridChunker 需 sentence-transformers/all-MiniLM-L6-v2（tokenizer）。无出网环境须预置 HF cache：
-  #   HF_ENDPOINT=https://hf-mirror.com huggingface-cli download sentence-transformers/all-MiniLM-L6-v2
-  #   默认 DOCLING_HF_CACHE=/root/.cache/huggingface；或拷到独立目录后改路径
-  # 改 volumes/env 后须 recreate：./update.sh docling-serve（勿只 docker restart）。
+  # HybridChunker 需 sentence-transformers/all-MiniLM-L6-v2（tokenizer）。
+  # 入口 start-docling-serve.sh：root chown HF_HOME → 缺模型时幂等预拉 → 降权 1001。
+  # 无出网：预置 DOCLING_HF_CACHE 并设 DOCLING_HF_PREFETCH=0。改挂载后须 recreate：./update.sh docling-serve。
   docling-serve:
     image: ${DOCLING_IMAGE:-g2rain/docling-serve-cpu:v1.29.0}
     build:
@@ -53,32 +52,35 @@ services:
       args:
         BASE_IMAGE: ghcr.io/docling-project/docling-serve-cpu:v1.29.0
     container_name: docling-serve
+    user: "0:0"
     restart: unless-stopped
     ports:
       - "${DOCLING_PORT:-5001}:5001"
     environment:
       - TZ=${TZ:-Asia/Shanghai}
       - DOCLING_SERVE_ENABLE_UI=0
-      # 容器内默认 HOME=/opt/app-root/src；HF cache 挂到此路径下，避免运行时访问 huggingface.co
+      # 只挂 huggingface 子目录，勿挂整个 .cache（会遮住镜像内已烘焙的 Docling 模型）
       - HF_HOME=/opt/app-root/src/.cache/huggingface
       - HF_HUB_OFFLINE=${DOCLING_HF_HUB_OFFLINE:-1}
       - TRANSFORMERS_OFFLINE=${DOCLING_TRANSFORMERS_OFFLINE:-1}
       - HF_ENDPOINT=${DOCLING_HF_ENDPOINT:-https://hf-mirror.com}
+      - DOCLING_HF_PREFETCH=${DOCLING_HF_PREFETCH:-1}
     volumes:
       - ${DOCLING_HF_CACHE:-/root/.cache/huggingface}:/opt/app-root/src/.cache/huggingface
+
     networks:
       - g2rain-network
     deploy:
       resources:
         limits:
-          memory: 2G
+          memory: 3G
         reservations:
-          memory: 256M
+          memory: 512M
 
   # 向量检索：Standalone 单容器使用嵌入式 etcd、Woodpecker 本地 WAL 和本地持久化。
   # v3 单进程含 proxy、streamingnode 与嵌入式 etcd。硬上限保持 2G；reservation 仅软预留。
-  # Milvus v3 默认非 root。入口 chown 后降权启动，healthz 通过再幂等建表。
-  # 健康检查还要求建表标记，避免 g2rain-knowledge 在 collection 出现前开始检索。
+  # Milvus v3 默认非 root。入口 chown 后降权启动，healthz 通过再幂等建表与业务账号。
+  # 健康检查还要求建表标记，避免 g2rain-knowledge 在 collection/账号就绪前开始检索。
   milvus:
     image: ${MILVUS_IMAGE:-milvusdb/milvus:v3.0.2}
     container_name: milvus-standalone
@@ -95,6 +97,7 @@ services:
       - ./config/milvus/user.yaml:/milvus/configs/user.yaml:ro
       - ./config/milvus/start-standalone.sh:/milvus/configs/start-standalone.sh:ro
       - ./config/milvus/init-collection.sh:/milvus/configs/init-collection.sh:ro
+      - ./config/milvus/init-knowledge-user.sh:/milvus/configs/init-knowledge-user.sh:ro
       - ./config/milvus/knowledge-collection.json:/milvus/configs/knowledge-collection.json:ro
     environment:
       - TZ=${TZ:-Asia/Shanghai}
@@ -105,6 +108,9 @@ services:
       - DEPLOY_MODE=STANDALONE
       - KNOWLEDGE_MILVUS_COLLECTION=${KNOWLEDGE_MILVUS_COLLECTION:-g2rain_knowledge_chunks_qwen_4096_v1}
       - MILVUS_BOOTSTRAP_TOKEN=${MILVUS_BOOTSTRAP_TOKEN:-root:Milvus}
+      # 启动时幂等创建该业务账号；须为强密码（非占位符）
+      - MILVUS_TOKEN=${MILVUS_TOKEN:?set MILVUS_TOKEN to username:password}
+
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9091/healthz >/dev/null && test -f /var/lib/milvus/.knowledge-collection-ready"]
       interval: 30s
@@ -119,6 +125,53 @@ services:
           memory: 2G
         reservations:
           memory: 256M
+
+  # RQ-009：默认使用含 analysis-smartcn 的派生镜像。全新部署可仅启 ES；存量迁移期可与 Milvus 并行。
+  # 使用 Compose up --build 可在启动前构建镜像。
+  # Elasticsearch 为单节点联调基线；生产集群、TLS 和容量规划由 g2rain-bootstrap 负责。
+  elasticsearch:
+    image: ${ELASTICSEARCH_IMAGE:-g2rain/elasticsearch-smartcn:8.19.26}
+    build:
+      context: ./elasticsearch
+    container_name: g2rain-elasticsearch
+    restart: unless-stopped
+    environment:
+      - TZ=${TZ:-Asia/Shanghai}
+      - discovery.type=single-node
+      - xpack.security.enabled=true
+      - xpack.security.http.ssl.enabled=false
+      - ELASTIC_PASSWORD=${ELASTICSEARCH_PASSWORD:?set ELASTICSEARCH_PASSWORD}
+      - ES_JAVA_OPTS=-Xms${ELASTICSEARCH_HEAP:-1g} -Xmx${ELASTICSEARCH_HEAP:-1g}
+      - ELASTICSEARCH_KNOWLEDGE_USERNAME=${ELASTICSEARCH_KNOWLEDGE_USERNAME:-knowledge_service}
+      - ELASTICSEARCH_KNOWLEDGE_PASSWORD=${ELASTICSEARCH_KNOWLEDGE_PASSWORD:?set ELASTICSEARCH_KNOWLEDGE_PASSWORD}
+      - KNOWLEDGE_ES_INDEX_VERSION=${KNOWLEDGE_ES_INDEX_VERSION:-v1}
+      - KNOWLEDGE_ES_READ_ALIAS=${KNOWLEDGE_ES_READ_ALIAS:-g2rain_knowledge_chunks_read}
+      - KNOWLEDGE_ES_WRITE_ALIAS=${KNOWLEDGE_ES_WRITE_ALIAS:-g2rain_knowledge_chunks_write}
+      - KNOWLEDGE_ES_ANALYZER=${KNOWLEDGE_ES_ANALYZER:-smartcn}
+      - KNOWLEDGE_ES_REQUIRE_SMARTCN=${KNOWLEDGE_ES_REQUIRE_SMARTCN:-true}
+    volumes:
+      - ./data/elasticsearch:/usr/share/elasticsearch/data
+      - ./data/elasticsearch-snapshots:/usr/share/elasticsearch/snapshots
+      - ./config/elasticsearch/elasticsearch.yml:/usr/share/elasticsearch/config/elasticsearch.yml:ro
+      - ./config/elasticsearch:/bootstrap:ro
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /tmp/g2rain-knowledge-es-ready && curl -fsS -u \"elastic:$$ELASTIC_PASSWORD\" 'http://127.0.0.1:9200/_cluster/health?wait_for_status=yellow&timeout=5s' >/dev/null"]
+      interval: 20s
+      timeout: 10s
+      retries: 15
+      start_period: 120s
+    networks:
+      - g2rain-network
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+        reservations:
+          memory: 512M
 
   # 知识库领域服务（JDK 25）；profile 使用 nacos（与 dev 互斥）。
   g2rain-knowledge:
@@ -145,6 +198,18 @@ services:
       - MILVUS_URI=${MILVUS_URI:-http://milvus:19530}
       - MILVUS_TOKEN=${MILVUS_TOKEN:-}
       - KNOWLEDGE_MILVUS_COLLECTION=${KNOWLEDGE_MILVUS_COLLECTION:-g2rain_knowledge_chunks_qwen_4096_v1}
+      # RQ-009 索引投影配置；后端接入 ES 投影后才会启用，不影响现有 Milvus 检索。
+      - KNOWLEDGE_ELASTICSEARCH_ENABLED=${KNOWLEDGE_ELASTICSEARCH_ENABLED:-false}
+      - KNOWLEDGE_ELASTICSEARCH_URL=${KNOWLEDGE_ELASTICSEARCH_URL:-http://elasticsearch:9200}
+      - KNOWLEDGE_ELASTICSEARCH_USERNAME=${ELASTICSEARCH_KNOWLEDGE_USERNAME:-knowledge_service}
+      - KNOWLEDGE_ELASTICSEARCH_PASSWORD=${ELASTICSEARCH_KNOWLEDGE_PASSWORD:-}
+      - KNOWLEDGE_ES_READ_ALIAS=${KNOWLEDGE_ES_READ_ALIAS:-g2rain_knowledge_chunks_read}
+      - KNOWLEDGE_ES_WRITE_ALIAS=${KNOWLEDGE_ES_WRITE_ALIAS:-g2rain_knowledge_chunks_write}
+      # RQ-009 本体增强（可选）；未部署 Ontology 时保持 false，不影响导入/发布/检索主流程
+      - KNOWLEDGE_ONTOLOGY_ENABLED=${KNOWLEDGE_ONTOLOGY_ENABLED:-false}
+      - KNOWLEDGE_ONTOLOGY_BASE_URL=${KNOWLEDGE_ONTOLOGY_BASE_URL:-}
+      - KNOWLEDGE_ONTOLOGY_CONNECT_TIMEOUT=${KNOWLEDGE_ONTOLOGY_CONNECT_TIMEOUT:-3s}
+      - KNOWLEDGE_ONTOLOGY_READ_TIMEOUT=${KNOWLEDGE_ONTOLOGY_READ_TIMEOUT:-5s}
       - JAVA_TOOL_OPTIONS=-Xms64m -Xmx512m -XX:+UseG1GC -Xss256k -XX:MaxMetaspaceSize=256m -XX:ReservedCodeCacheSize=64m -XX:+ExitOnOutOfMemoryError
     networks:
       - g2rain-network
@@ -156,6 +221,8 @@ services:
       nacos:
         condition: service_healthy
       milvus:
+        condition: service_healthy
+      elasticsearch:
         condition: service_healthy
       docling-serve:
         condition: service_started

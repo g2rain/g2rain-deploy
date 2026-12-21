@@ -1,0 +1,26 @@
+# RQ-009 全新部署示例：仅 Elasticsearch，不启 Milvus。
+# 用法（示例，按本机 compose CLI 调整）：
+#   docker compose -f docker-compose.yml -f business.d/g2rain-knowledge.yml \
+#     -f business.d/g2rain-knowledge-es-only.override.example.yml up -d
+# 合并前须已构建 g2rain/elasticsearch-smartcn:8.19.26，并确认 g2rain-knowledge 不再依赖 milvus。
+#
+# 使用支持 !override 的 Compose V2 替换原 depends_on，移除 Milvus 依赖。
+
+services:
+  milvus:
+    profiles: ["disabled-milvus"]
+
+  g2rain-knowledge:
+    environment:
+      - KNOWLEDGE_MILVUS_OPTIONAL=true
+    depends_on: !override
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      nacos:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+      docling-serve:
+        condition: service_started

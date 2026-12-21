@@ -3,9 +3,9 @@ project:
   name: g2rain-deploy
   family: shared-component
   implementationType: docker-compose-deployment
-  description: G2rain 平台 Docker Compose 环境初始化、生命周期管理与业务扩展编排。
+  description: G2rain 平台面向开发和联调阶段的代码发布工具，基于 Docker Compose 完成源码构建、环境初始化、生命周期管理与业务扩展编排。
   repositoryPath: D:\\github\\g2rain-deploy
-  ownership: G2rain platform delivery and operations
+  ownership: G2rain development and integration delivery
   baseline:
     name: g2rain-compose-deployment
     version: 1.0.0-local
