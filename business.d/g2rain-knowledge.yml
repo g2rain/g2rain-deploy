@@ -135,6 +135,8 @@ services:
       context: ./elasticsearch
     container_name: g2rain-elasticsearch
     restart: unless-stopped
+    ports:
+      - "${ELASTICSEARCH_BIND_IP:-127.0.0.1}:${ELASTICSEARCH_PORT:-9200}:9200"
     environment:
       - TZ=${TZ:-Asia/Shanghai}
       - discovery.type=single-node
