@@ -126,7 +126,7 @@ CREATE TABLE `task_graph_node` (
     `provider_inserted` TINYINT NOT NULL DEFAULT 0 COMMENT                                              '是否由技能契约 provider 声明自动补入[0:否, 1:是]',
     `delegate_depth` INT NOT NULL DEFAULT 0 COMMENT                                                     '委派深度',
     `status` VARCHAR(32) NOT NULL DEFAULT 'PENDING' COMMENT                                             '步骤状态[PENDING, READY, RUNNING, WAITING_DELEGATE, SUSPENDED, DONE, FAILED, SKIPPED, CANCELLED, TIMEOUT]',
-    `result` VARCHAR(2000) DEFAULT NULL COMMENT                                                         '节点结论：完成时给用户的结论',
+    `result` MEDIUMTEXT DEFAULT NULL COMMENT                                                           '节点结论：完成时给用户的结论',
     `result_tables` JSON DEFAULT NULL COMMENT                                                           '节点结论引用的表格数据（证据 id + 路径 + 标题）',
     `state` JSON DEFAULT NULL COMMENT                                                                   '节点空间（便签、轮次、动作）',
     `error_code` VARCHAR(64) DEFAULT NULL COMMENT                                                       '错误码',
