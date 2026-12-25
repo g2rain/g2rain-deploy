@@ -1,0 +1,27 @@
+# RQ-009 全新部署示例：仅 Elasticsearch，不启 Milvus。
+# 本文件故意不放在 business.d/：update/start 会自动合并 business.d/*.yml，
+# 且 !override 需要 Compose Specification（docker compose V2），旧版 docker-compose 会报错。
+#
+# 用法（显式追加，勿拷进 business.d）：
+#   docker compose -f docker-compose.yml -f business.d/g2rain-knowledge.yml \
+#     -f docs/operations/g2rain-knowledge-es-only.override.example.yml up -d
+# 合并前须已构建 g2rain/elasticsearch-smartcn:8.19.26，并确认 g2rain-knowledge 可在无 Milvus 下运行。
+
+services:
+  milvus:
+    profiles: ["disabled-milvus"]
+
+  g2rain-knowledge:
+    environment:
+      - KNOWLEDGE_MILVUS_OPTIONAL=true
+    depends_on: !override
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      nacos:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+      docling-serve:
+        condition: service_started

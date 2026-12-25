@@ -13,6 +13,9 @@ analyzer="${KNOWLEDGE_ES_ANALYZER:-smartcn}"
 physical_index="g2rain_knowledge_chunks_${index_version}"
 require_smartcn="${KNOWLEDGE_ES_REQUIRE_SMARTCN:-true}"
 
+command -v jq >/dev/null 2>&1 ||
+  { echo "Knowledge ES bootstrap requires jq; rebuild the Elasticsearch image" >&2; exit 2; }
+
 case "$index_version" in ''|*[!a-z0-9_-]*) echo "Invalid Elasticsearch index version" >&2; exit 2 ;; esac
 case "$read_alias" in ''|*[!a-z0-9_-]*) echo "Invalid Elasticsearch read alias" >&2; exit 2 ;; esac
 case "$write_alias" in ''|*[!a-z0-9_-]*) echo "Invalid Elasticsearch write alias" >&2; exit 2 ;; esac
@@ -64,7 +67,26 @@ elif [ "$read_status" != 200 ] || [ "$write_status" != 200 ]; then
   exit 1
 fi
 
-request -H 'Content-Type: application/json' -X PUT "$es_url/_security/role/knowledge_projection" --data "{\"cluster\":[],\"indices\":[{\"names\":[\"$read_alias\",\"$write_alias\"],\"privileges\":[\"read\",\"write\",\"view_index_metadata\"]}]}" >/dev/null
+# Resolve the live aliases, including aliases already moved during migration.
+read_targets=$(request "$es_url/_alias/$read_alias")
+write_targets=$(request "$es_url/_alias/$write_alias")
+write_index=$(printf '%s' "$write_targets" | jq -er --arg alias "$write_alias" '
+  to_entries as $entries
+  | [$entries[] | select(.value.aliases[$alias].is_write_index == true)] as $writers
+  | if ($writers | length) == 1 then $writers[0].key
+    elif ($entries | length) == 1 and $entries[0].value.aliases[$alias].is_write_index != false
+    then $entries[0].key
+    else error("Knowledge write alias has no unique write index") end')
+printf '%s' "$read_targets" | jq -e --arg index "$write_index" 'has($index)' >/dev/null +  || { echo "Knowledge read alias does not include write index $write_index" >&2; exit 1; }
+
+# Update-by-query performs internal writes using concrete index names.
+role=$(jq -nc --arg read "$read_alias" --arg write "$write_alias" \
+  --argjson reads "$read_targets" --argjson writes "$write_targets" '
+  {cluster: [], indices: [
+    {names: ([$read] + ($reads | keys) | unique), privileges: ["read","view_index_metadata"]},
+    {names: ([$write] + ($writes | keys) | unique), privileges: ["read","write","view_index_metadata"]}
+  ]}')
+request -H 'Content-Type: application/json' -X PUT "$es_url/_security/role/knowledge_projection" --data "$role" >/dev/null
 user_status=$(curl --silent --output /dev/null --write-out '%{http_code}' --user "$admin_user:$admin_password" "$es_url/_security/user/$knowledge_user")
 if [ "$user_status" = 404 ]; then
   request -H 'Content-Type: application/json' -X POST "$es_url/_security/user/$knowledge_user" --data "{\"password\":\"$knowledge_password\",\"roles\":[\"knowledge_projection\"],\"full_name\":\"G2Rain knowledge projection\"}" >/dev/null
@@ -73,4 +95,52 @@ elif [ "$user_status" != 200 ]; then
   exit 1
 fi
 
-echo "Elasticsearch knowledge index bootstrap completed for $physical_index analyzer=$analyzer"
+echo "Checking Knowledge projection as $knowledge_user through $write_alias ($write_index)"
+
+business_request() {
+  curl --silent --show-error --fail-with-body --max-time 30 --user "$knowledge_user:$knowledge_password" "$@"
+}
+
+probe_id="g2rain-readiness-$(cat /proc/sys/kernel/random/uuid)"
+cleanup_needed=false
+cleanup() {
+  if [ "$cleanup_needed" = true ]; then
+    business_request -X DELETE "$es_url/$write_alias/_doc/$probe_id?refresh=true" >/dev/null 2>&1 ||
+      request -X DELETE "$es_url/$write_index/_doc/$probe_id?refresh=true" >/dev/null 2>&1 ||
+      echo "Could not clean up private readiness probe $probe_id" >&2
+  fi
+}
+trap cleanup 0
+cleanup_needed=true
+bulk=$(printf '{"create":{"_id":"%s"}}\n{"organ_id":"%s","visibility":"PRIVATE","searchable":false,"projection_version":0}\n' "$probe_id" "$probe_id" |
+  business_request -H 'Content-Type: application/x-ndjson' -X POST "$es_url/$write_alias/_bulk?refresh=wait_for" --data-binary @-)
+printf '%s' "$bulk" | jq -e '.errors == false and (.items | length) == 1' >/dev/null ||
+  { printf '%s\n' "$bulk" | jq -c '[.items[].create | {status, error}]' >&2; exit 1; }
+
+update_query=$(jq -nc --arg id "$probe_id" --arg source "
+  if (ctx._source.projection_version != null && ctx._source.projection_version > params.projectionVersion) {
+    ctx.op = 'noop';
+  } else {
+    ctx._source.searchable = params.searchable;
+    ctx._source.projection_version = params.projectionVersion;
+    ctx._source.visibility = params.visibility;
+  }
+" '
+  {query:{ids:{values:[$id]}},script:{lang:"painless",
+    source:$source,params:{projectionVersion:1,searchable:true,visibility:"PRIVATE"}}}')
+updated=$(business_request -H 'Content-Type: application/json' -X POST "$es_url/$write_alias/_update_by_query?refresh=true" --data-binary "$update_query")
+printf '%s' "$updated" | jq -e '.updated == 1 and .timed_out == false and (.failures | length) == 0' >/dev/null ||
+  { printf '%s\n' "$updated" | jq -c '{total,updated,noops,version_conflicts,timed_out,failures}' >&2; exit 1; }
+
+verify_query=$(jq -nc --arg id "$probe_id" '
+  {query:{bool:{filter:[{ids:{values:[$id]}},{term:{searchable:true}},{term:{projection_version:1}}]}}}')
+verified=$(business_request -H 'Content-Type: application/json' -X POST "$es_url/$read_alias/_count" --data-binary "$verify_query")
+printf '%s' "$verified" | jq -e '.count == 1 and ._shards.failed == 0' >/dev/null ||
+  { echo "Knowledge readiness probe not visible through read alias $read_alias" >&2; exit 1; }
+business_request -X DELETE "$es_url/$write_alias/_doc/$probe_id?refresh=true" >/dev/null
+cleanup_needed=false
+verified=$(business_request -H 'Content-Type: application/json' -X POST "$es_url/$read_alias/_count" --data-binary "$verify_query")
+printf '%s' "$verified" | jq -e '.count == 0 and ._shards.failed == 0' >/dev/null ||
+  { echo "Knowledge readiness probe still visible after cleanup" >&2; exit 1; }
+
+echo "Elasticsearch knowledge index bootstrap completed for $write_index analyzer=$analyzer; business projection probe passed"

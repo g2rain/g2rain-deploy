@@ -21,9 +21,10 @@ docker build -t g2rain/elasticsearch-smartcn:8.19.26 -f elasticsearch/Dockerfile
 
 1. `.env` 设置 `ELASTICSEARCH_PASSWORD`、`ELASTICSEARCH_KNOWLEDGE_PASSWORD`；宿主机 `vm.max_map_count≥262144`；为 ES 数据、快照与 2G 内存上限预留空间。
 2. 已构建上述派生镜像，且 `ELASTICSEARCH_IMAGE` 指向它（见 `env.example`）。
-3. 容器入口先准备数据和快照挂载目录的权限，再降权为 Elasticsearch 用户。启动后确认 `elasticsearch` 为 healthy，表示插件检查、索引、别名和账号初始化已完成。
-4. 插件缺失时：节点健康检查失败，或 init 在建索引前失败并可观测——**禁止**在无插件时创建依赖 smartcn 的索引。
-5. 后端完成投影接入前保持 `KNOWLEDGE_ELASTICSEARCH_ENABLED=false`。
+3. 容器入口准备挂载目录权限并降权。启动时解析现有读写别名，按实际索引更新 `knowledge_projection`，并使用业务账号通过写别名执行 Bulk、`_update_by_query` 和删除，同时通过读别名校验探针可见性和清理结果。全部通过后才生成 Ready 标记。探针使用随机 ID 和独立的私有机构标识。
+4. 本次升级需要重建 ES 派生镜像，为初始化脚本提供 `jq`。保留已有数据与快照卷。已有业务账号继续使用当前 ES 密码，启动时用配置的凭据验证；密码不匹配会阻止就绪。
+5. 插件缺失会在创建索引前阻止初始化。
+6. 启用 Knowledge 的 ES 配置前，确认目标 ES 已通过业务探针。跨主机部署时在 ES 所在主机应用本节配置。
 
 ## P1 实测验收
 
@@ -54,7 +55,7 @@ ELASTICSEARCH_PASSWORD=... /bin/sh config/elasticsearch/validate-p1-es.sh
 | 可停机升级 | 停写 → 全量重建 ES → 对账 → 切换 → 回退窗口 → 退 Milvus |
 | 必须在线 | 双写 / 影子 / 灰度（高成本，非默认） |
 
-全新部署参考覆盖片段：`business.d/g2rain-knowledge-es-only.override.example.yml`（合并前确认依赖与健康检查）。
+全新部署参考覆盖片段：`docs/operations/g2rain-knowledge-es-only.override.example.yml`（须显式 `-f` 追加，勿放入 `business.d/`；合并前确认依赖与健康检查）。
 
 ## 重建与切换
 

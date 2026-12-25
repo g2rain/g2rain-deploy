@@ -1,6 +1,7 @@
 # 开发/联调单节点基线。安全认证由 Compose 环境变量开启，HTTP TLS 由受控网络和上层入口承担。
 cluster.name: g2rain-knowledge
 node.name: g2rain-elasticsearch
+http.bind_host: 0.0.0.0
 path.repo:
   - /usr/share/elasticsearch/snapshots
 action.destructive_requires_name: true
