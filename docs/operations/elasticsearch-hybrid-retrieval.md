@@ -1,6 +1,6 @@
 # Elasticsearch 混合检索部署（RQ-009）
 
-本说明覆盖 **P1 基础设施**：含 `analysis-smartcn` 的 ES 镜像、插件健康检查、索引初始化与三条部署路径。Milvus 仅在存量迁移场景需要；全新部署可不引入。
+Knowledge 使用 Elasticsearch 提供全文和向量检索。本文说明镜像、索引初始化和升级步骤。
 
 ## 版本与镜像
 
@@ -53,11 +53,10 @@ ELASTICSEARCH_PASSWORD=... /bin/sh config/elasticsearch/validate-p1-es.sh
 
 | 场景 | 策略 |
 | --- | --- |
-| 全新部署 | 只部署 ES（含 smartcn）；可不启 Milvus（见下方 override） |
-| 可停机升级 | 停写 → 全量重建 ES → 对账 → 切换 → 回退窗口 → 退 Milvus |
-| 必须在线 | 双写 / 影子 / 灰度（高成本，非默认） |
+| 全新部署 | 使用默认业务 Compose，等待 ES 就绪后启动 Knowledge |
+| 存量升级 | 核对各机构已发布修订及切片都已回填 ES，再升级 Knowledge 和 deploy |
 
-全新部署参考覆盖片段：`docs/operations/g2rain-knowledge-es-only.override.example.yml`（须显式 `-f` 追加，勿放入 `business.d/`；合并前确认依赖与健康检查）。
+升级时移除启动命令中的旧 ES-only 覆盖片段。旧 Milvus 容器不会随配置变更自动停止。确认没有其他服务在使用它后，可单独停止容器并保留 `data/milvus`。
 
 ## 重建与切换
 
@@ -65,7 +64,7 @@ ELASTICSEARCH_PASSWORD=... /bin/sh config/elasticsearch/validate-p1-es.sh
 
 ## 回滚
 
-将别名原子切回已验证旧索引；若 ES 不可用且仍在迁移期，关闭后端 ES 开关回退 Milvus（依赖后端运行时开关）。
+将 ES 读写别名原子切回已验证且数据齐全的索引。若需恢复 Milvus，需要恢复支持它的旧版 Knowledge 和部署配置，并补齐切换后新增或修改的知识。
 
 ## PDF 解析时 Docling 重启
 
