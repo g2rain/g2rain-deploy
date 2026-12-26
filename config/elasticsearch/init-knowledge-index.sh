@@ -1,5 +1,17 @@
 #!/bin/sh
 set -eu
+stage=configuration
+cleanup_needed=false
+on_exit() {
+  status=$?
+  if [ "$status" -ne 0 ]; then
+    echo "Elasticsearch Knowledge bootstrap failed: stage=$stage exit=$status" >&2
+  fi
+  if [ "$cleanup_needed" = true ]; then
+    cleanup
+  fi
+}
+trap on_exit 0
 
 es_url="${ELASTICSEARCH_URL:-http://elasticsearch:9200}"
 admin_user="${ELASTICSEARCH_BOOTSTRAP_USERNAME:-elastic}"
@@ -28,6 +40,7 @@ request() {
   curl --silent --show-error --fail --max-time 30 --user "$admin_user:$admin_password" "$@"
 }
 
+stage=cluster_health
 attempt=1
 while ! request --max-time 8 "$es_url/_cluster/health?wait_for_status=yellow&timeout=5s" >/dev/null; do
   if [ "$attempt" -ge 30 ]; then
@@ -38,6 +51,7 @@ while ! request --max-time 8 "$es_url/_cluster/health?wait_for_status=yellow&tim
   sleep 2
 done
 
+stage=plugin_check
 # SmartCN 为官方额外分析插件；默认分析器依赖它时必须先确认全节点已安装。
 if [ "$analyzer" = "smartcn" ] || [ "$require_smartcn" = "true" ]; then
   plugins_json=$(request "$es_url/_nodes/plugins")
@@ -45,6 +59,7 @@ if [ "$analyzer" = "smartcn" ] || [ "$require_smartcn" = "true" ]; then
     || { echo "analysis-smartcn plugin missing; refuse index bootstrap (use g2rain/elasticsearch-smartcn image)" >&2; exit 1; }
 fi
 
+stage=index_and_aliases
 status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
   --user "$admin_user:$admin_password" "$es_url/$physical_index")
 case "$status" in
@@ -77,8 +92,12 @@ write_index=$(printf '%s' "$write_targets" | jq -er --arg alias "$write_alias" '
     elif ($entries | length) == 1 and $entries[0].value.aliases[$alias].is_write_index != false
     then $entries[0].key
     else error("Knowledge write alias has no unique write index") end')
-printf '%s' "$read_targets" | jq -e --arg index "$write_index" 'has($index)' >/dev/null +  || { echo "Knowledge read alias does not include write index $write_index" >&2; exit 1; }
+if ! printf '%s' "$read_targets" | jq -e --arg index "$write_index" 'has($index)' >/dev/null; then
+  echo "Cannot verify that Knowledge read alias $read_alias includes write index $write_index" >&2
+  exit 1
+fi
 
+stage=business_role
 # Update-by-query performs internal writes using concrete index names.
 role=$(jq -nc --arg read "$read_alias" --arg write "$write_alias" \
   --argjson reads "$read_targets" --argjson writes "$write_targets" '
@@ -87,6 +106,7 @@ role=$(jq -nc --arg read "$read_alias" --arg write "$write_alias" \
     {names: ([$write] + ($writes | keys) | unique), privileges: ["read","write","view_index_metadata"]}
   ]}')
 request -H 'Content-Type: application/json' -X PUT "$es_url/_security/role/knowledge_projection" --data "$role" >/dev/null
+stage=business_user
 user_status=$(curl --silent --output /dev/null --write-out '%{http_code}' --user "$admin_user:$admin_password" "$es_url/_security/user/$knowledge_user")
 if [ "$user_status" = 404 ]; then
   request -H 'Content-Type: application/json' -X POST "$es_url/_security/user/$knowledge_user" --data "{\"password\":\"$knowledge_password\",\"roles\":[\"knowledge_projection\"],\"full_name\":\"G2Rain knowledge projection\"}" >/dev/null
@@ -110,7 +130,7 @@ cleanup() {
       echo "Could not clean up private readiness probe $probe_id" >&2
   fi
 }
-trap cleanup 0
+stage=probe_bulk
 cleanup_needed=true
 bulk=$(printf '{"create":{"_id":"%s"}}\n{"organ_id":"%s","visibility":"PRIVATE","searchable":false,"projection_version":0}\n' "$probe_id" "$probe_id" |
   business_request -H 'Content-Type: application/x-ndjson' -X POST "$es_url/$write_alias/_bulk?refresh=wait_for" --data-binary @-)
@@ -128,15 +148,18 @@ update_query=$(jq -nc --arg id "$probe_id" --arg source "
 " '
   {query:{ids:{values:[$id]}},script:{lang:"painless",
     source:$source,params:{projectionVersion:1,searchable:true,visibility:"PRIVATE"}}}')
+stage=probe_update
 updated=$(business_request -H 'Content-Type: application/json' -X POST "$es_url/$write_alias/_update_by_query?refresh=true" --data-binary "$update_query")
 printf '%s' "$updated" | jq -e '.updated == 1 and .timed_out == false and (.failures | length) == 0' >/dev/null ||
   { printf '%s\n' "$updated" | jq -c '{total,updated,noops,version_conflicts,timed_out,failures}' >&2; exit 1; }
 
 verify_query=$(jq -nc --arg id "$probe_id" '
   {query:{bool:{filter:[{ids:{values:[$id]}},{term:{searchable:true}},{term:{projection_version:1}}]}}}')
+stage=probe_read
 verified=$(business_request -H 'Content-Type: application/json' -X POST "$es_url/$read_alias/_count" --data-binary "$verify_query")
 printf '%s' "$verified" | jq -e '.count == 1 and ._shards.failed == 0' >/dev/null ||
   { echo "Knowledge readiness probe not visible through read alias $read_alias" >&2; exit 1; }
+stage=probe_cleanup
 business_request -X DELETE "$es_url/$write_alias/_doc/$probe_id?refresh=true" >/dev/null
 cleanup_needed=false
 verified=$(business_request -H 'Content-Type: application/json' -X POST "$es_url/$read_alias/_count" --data-binary "$verify_query")
