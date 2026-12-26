@@ -38,7 +38,7 @@ services:
           memory: 128M
 
   # 文档解析：默认 CPU 镜像（无 GPU 测试栈）；宿主机端口 DOCLING_PORT（5001），栈内用 docling-serve:5001。
-  # HybridChunker+PDF 峰值高，limit 3G；reservation 只是软预留。
+  # PDF 的 OCR 与版面分析有内存峰值。默认单 worker，按宿主机余量调整硬上限。
   # 派生镜像把 opencv-python 换成同版本 headless，避免旧内核加载 Qt 失败。
   # build.context 相对 Compose 项目目录（部署根目录）。更新前先 build；.env 中 DOCLING_IMAGE 勿写死官方 ghcr 标签。
   # HybridChunker 需 sentence-transformers/all-MiniLM-L6-v2（tokenizer）。
@@ -59,6 +59,7 @@ services:
     environment:
       - TZ=${TZ:-Asia/Shanghai}
       - DOCLING_SERVE_ENABLE_UI=0
+      - DOCLING_SERVE_ENG_LOC_NUM_WORKERS=${DOCLING_SERVE_ENG_LOC_NUM_WORKERS:-1}
       # 只挂 huggingface 子目录，勿挂整个 .cache（会遮住镜像内已烘焙的 Docling 模型）
       - HF_HOME=/opt/app-root/src/.cache/huggingface
       - HF_HUB_OFFLINE=${DOCLING_HF_HUB_OFFLINE:-1}
@@ -73,7 +74,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 3G
+          memory: ${DOCLING_MEMORY_LIMIT:-4G}
         reservations:
           memory: 512M
 

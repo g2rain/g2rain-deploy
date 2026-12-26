@@ -66,3 +66,9 @@ ELASTICSEARCH_PASSWORD=... /bin/sh config/elasticsearch/validate-p1-es.sh
 ## 回滚
 
 将别名原子切回已验证旧索引；若 ES 不可用且仍在迁移期，关闭后端 ES 开关回退 Milvus（依赖后端运行时开关）。
+
+## PDF 解析时 Docling 重启
+
+PDF 版面分析和 OCR 的内存峰值取决于页数和页面内容。联调默认使用一个 worker，容器内存上限为 4G。通过部署目录的 `.env` 调整 `DOCLING_MEMORY_LIMIT` 和 `DOCLING_SERVE_ENG_LOC_NUM_WORKERS`。共享宿主机应先确认内存余量。
+
+同步配置后用原有 Compose 文件组合重建 `docling-serve`，再重试原 PDF 任务。保留模型缓存。若仍中断，按故障时间检查 Docker OOM 事件和宿主机内核日志。
