@@ -99,11 +99,12 @@ fi
 
 stage=business_role
 # Update-by-query performs internal writes using concrete index names.
+# Its refresh=true also requires the index refresh action on those targets.
 role=$(jq -nc --arg read "$read_alias" --arg write "$write_alias" \
   --argjson reads "$read_targets" --argjson writes "$write_targets" '
   {cluster: [], indices: [
     {names: ([$read] + ($reads | keys) | unique), privileges: ["read","view_index_metadata"]},
-    {names: ([$write] + ($writes | keys) | unique), privileges: ["read","write","view_index_metadata"]}
+    {names: ([$write] + ($writes | keys) | unique), privileges: ["read","write","view_index_metadata","maintenance"]}
   ]}')
 request -H 'Content-Type: application/json' -X PUT "$es_url/_security/role/knowledge_projection" --data "$role" >/dev/null
 stage=business_user
@@ -149,7 +150,10 @@ update_query=$(jq -nc --arg id "$probe_id" --arg source "
   {query:{ids:{values:[$id]}},script:{lang:"painless",
     source:$source,params:{projectionVersion:1,searchable:true,visibility:"PRIVATE"}}}')
 stage=probe_update
-updated=$(business_request -H 'Content-Type: application/json' -X POST "$es_url/$write_alias/_update_by_query?refresh=true" --data-binary "$update_query")
+if ! updated=$(business_request -H 'Content-Type: application/json' -X POST "$es_url/$write_alias/_update_by_query?refresh=true" --data-binary "$update_query"); then
+  printf '%s\n' "$updated" | jq -c '{status,error:{type:.error.type,reason:.error.reason,root_cause:.error.root_cause}}' >&2 || true
+  exit 1
+fi
 printf '%s' "$updated" | jq -e '.updated == 1 and .timed_out == false and (.failures | length) == 0' >/dev/null ||
   { printf '%s\n' "$updated" | jq -c '{total,updated,noops,version_conflicts,timed_out,failures}' >&2; exit 1; }
 

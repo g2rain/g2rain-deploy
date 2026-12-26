@@ -28,6 +28,8 @@ docker build -t g2rain/elasticsearch-smartcn:8.19.26 -f elasticsearch/Dockerfile
 
 ## P1 实测验收
 
+写别名及其实际索引的业务授权包含 `maintenance`，供发布和回填提交 `_update_by_query?refresh=true` 后刷新索引。权限随容器启动应用。
+
 宿主机可通过 `http://127.0.0.1:9200` 访问 ES。跨主机联调时，在 `.env` 中将 `ELASTICSEARCH_BIND_IP` 设为宿主机内网 IP，并按需设置 `ELASTICSEARCH_PORT`。修改映射后需重新创建 ES 容器。
 
 在部署目录执行以下命令。Compose 会构建本地派生镜像并启动 ES，初始化随容器启动自动执行。`--pull never` 禁止 Compose 拉取派生镜像，首次构建仍需能获取 Dockerfile 的基础镜像及 SmartCN 插件。
